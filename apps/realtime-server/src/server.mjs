@@ -17,72 +17,7 @@ const START_TIME_MS = Date.now();
 const MAX_BODY_BYTES = 256 * 1024;
 const ROOM_GRACE_MS = 5 * 60 * 1000;
 
-const SEED_LEADERBOARD_RUNS = [
-  {
-    id: 'seed-1',
-    officerName: 'DCP R. Sawant',
-    rank: 'DCP Special Crime',
-    mode: 'hardcore',
-    grade: 'S',
-    credibility: 100,
-    resourcesSaved: 5,
-    elapsedSeconds: 3840,
-    firstTry: true,
-    squadCode: 'MUM-0091',
-    completedAt: '2026-12-06',
-  },
-  {
-    id: 'seed-2',
-    officerName: 'Meera_Forensics',
-    rank: 'ACP Special Crime',
-    mode: 'hardcore',
-    grade: 'S',
-    credibility: 100,
-    resourcesSaved: 4,
-    elapsedSeconds: 4120,
-    firstTry: true,
-    squadCode: 'BLR-7742',
-    completedAt: '2026-12-07',
-  },
-  {
-    id: 'seed-3',
-    officerName: 'Pune_NightWatch',
-    rank: 'Senior PI',
-    mode: 'hardcore',
-    grade: 'S',
-    credibility: 95,
-    resourcesSaved: 4,
-    elapsedSeconds: 3290,
-    firstTry: true,
-    squadCode: 'PUN-2104',
-    completedAt: '2026-12-07',
-  },
-  {
-    id: 'seed-4',
-    officerName: 'Vikram_221B',
-    rank: 'Senior PI',
-    mode: 'hardcore',
-    grade: 'A',
-    credibility: 85,
-    resourcesSaved: 3,
-    elapsedSeconds: 4680,
-    firstTry: false,
-    squadCode: 'LDN-3308',
-    completedAt: '2026-12-05',
-  },
-  {
-    id: 'seed-5',
-    officerName: 'Ananya_SCB',
-    rank: 'Inspector',
-    mode: 'inspector',
-    grade: 'A',
-    credibility: 90,
-    resourcesSaved: 2,
-    elapsedSeconds: 2910,
-    firstTry: true,
-    completedAt: '2026-12-08',
-  },
-];
+const SEED_LEADERBOARD_RUNS = [];
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',

@@ -138,11 +138,12 @@ async function run() {
     const hJson = await (await fetch(`${BASE_HTTP}/api/health`)).json();
     assert.equal(hJson.ok, true);
     assert.equal(hJson.architecture, 'cloudflare-3-worker');
-    assert.ok(hJson.totalRuns >= 5);
+    assert.equal(typeof hJson.totalRuns, 'number');
 
     const lb1 = await (await fetch(`${BASE_HTTP}/api/leaderboard`)).json();
     assert.equal(lb1.ok, true);
-    assert.ok(lb1.runs.length >= 5);
+    assert.ok(Array.isArray(lb1.runs));
+    assert.ok(!lb1.runs.some((r) => String(r.id).startsWith('seed-')));
 
     const sub = await (
       await fetch(`${BASE_HTTP}/api/leaderboard/submit`, {

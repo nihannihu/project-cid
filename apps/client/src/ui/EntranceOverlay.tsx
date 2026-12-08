@@ -39,7 +39,6 @@ import {
   computeSquadMicroSeed,
   formatDuration,
   SEASON_1_CASES,
-  SEED_LEADERBOARD_RUNS,
 } from './lobbyData';
 import {
   isFullscreenActive,
@@ -144,7 +143,7 @@ export function EntranceOverlay() {
   const microSeed = useMemo(() => computeSquadMicroSeed(squadCode), [squadCode]);
 
   const sortedRuns = useMemo(() => {
-    const basePool = serverOnline && globalLeaderboard.length > 0 ? globalLeaderboard : SEED_LEADERBOARD_RUNS;
+    const basePool = serverOnline ? globalLeaderboard : [];
     const seen = new Set(basePool.map((r) => r.id));
     const localExtra = playerRuns.filter(
       (pr) =>

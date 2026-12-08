@@ -114,7 +114,7 @@ async function run() {
     // 2. Leaderboard read, validation & submit
     const lb1 = await (await fetch(`${BASE_HTTP}/api/leaderboard`)).json();
     assert.equal(lb1.ok, true);
-    assert.ok(Array.isArray(lb1.runs) && lb1.runs.length >= 5);
+    assert.ok(Array.isArray(lb1.runs) && lb1.runs.length === 0);
 
     const invalidSubmit = await fetch(`${BASE_HTTP}/api/leaderboard/submit`, {
       method: 'POST',
