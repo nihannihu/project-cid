@@ -13,6 +13,7 @@ import { InterrogationRoom } from './stations/interrogation/InterrogationRoom';
 import { ProsecutionWorkbench } from './stations/prosecution/ProsecutionWorkbench';
 import { CaseJournalModal } from './ui/CaseJournalModal';
 import { WarRoomSyncBridge } from './network/WarRoomSyncBridge';
+import { DesktopAutoFullscreen } from './ui/MobileOrientationGate';
 import { preloadEvidenceAssets } from './utils/evidenceAssets';
 import { warmForensicsWasm } from './engine/wasm/forensicsWasm';
 
@@ -25,6 +26,7 @@ export function App() {
   return (
     <main className="relative w-full h-full overflow-hidden bg-[#060608]">
       <WarRoomSyncBridge />
+      <DesktopAutoFullscreen />
       <NoirOfficeScene />
       <EntranceOverlay />
       <DiegeticHUD />
