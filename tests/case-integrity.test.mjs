@@ -122,7 +122,12 @@ const lbWorkerSrc = fs.readFileSync(path.join(ROOT, 'apps', 'cloudflare', 'leade
 const wrClientSrc = fs.readFileSync(path.join(srcDir, 'network', 'warRoomClient.ts'), 'utf8');
 assert.ok(lbWorkerSrc.includes('no-store'), 'leaderboard worker must return Cache-Control: no-store');
 assert.ok(wrClientSrc.includes("cache: 'no-store'"), 'warRoomClient.ts must bypass browser cache with cache: no-store');
-console.log('[INTEGRITY] Confirmed incoming squad chat popup, officer sign-in state, and no-store cache-busting guards');
+const entranceSrc = fs.readFileSync(path.join(srcDir, 'ui', 'EntranceOverlay.tsx'), 'utf8');
+assert.ok(
+  !/(?:bg|text|border)-(?:emerald|sky|blue|green|violet)-/.test(entranceSrc),
+  'EntranceOverlay.tsx must use archival obsidian/bone/brass art direction (no neon emerald/sky/blue/green/violet SaaS pills)',
+);
+console.log('[INTEGRITY] Confirmed incoming squad chat popup, officer sign-in state, no-store, and AAA noir palette guards');
 
 // 3. Verify compiled client dist bundle & ensure no hardcoded dev hosts leaked
 const distDir = path.join(ROOT, 'apps', 'client', 'dist');

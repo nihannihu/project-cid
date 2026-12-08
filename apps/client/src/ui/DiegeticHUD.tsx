@@ -552,44 +552,44 @@ export function DiegeticHUD() {
 
       {/* MIDNIGHT OPENING DISPATCH BRIEFING (Shown cleanly once on fresh Case 01 entry) */}
       {!briefingSeen && Object.keys(discoveredClues).length === 0 && (
-        <div className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/78 backdrop-blur-sm p-4">
-          <div className="max-w-lg w-full rounded-xl bg-[#120f0b]/95 border border-amber-600/45 p-6 sm:p-7 shadow-[0_28px_80px_rgba(0,0,0,0.95)] space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 font-mono-noir text-[10px] tracking-[0.2em] uppercase text-amber-400">
-              <span>PUNE SPECIAL CRIME BRANCH · 01:40 IST DISPATCH</span>
-              <span className="text-emerald-300">
-                REPORTING OFFICER: {(officerName || 'Insp. A. Kulkarni').toUpperCase()}
+        <div className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-[#060504]/86 backdrop-blur-sm p-4">
+          <div className="max-w-lg w-full rounded-[2px] bg-[#0e0c0a]/98 border border-[#c8a15a]/45 p-6 sm:p-8 shadow-[0_32px_90px_rgba(0,0,0,0.96)] space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono-noir text-[10px] tracking-[0.22em] uppercase text-[#c8a15a]">
+              <span>PUNE SPECIAL CRIME BRANCH · 01:40 IST</span>
+              <span className="text-[#e7dfd2]">
+                OFFICER: {(officerName || 'Insp. A. Kulkarni').toUpperCase()}
               </span>
             </div>
-            <h2 className="font-serif-noir text-2xl sm:text-3xl text-[#f5ecdc]">
+            <h2 className="font-serif-noir text-3xl text-[#f5eee2] leading-tight">
               Carriage No. 4 — Locked From Inside
             </h2>
-            <p className="text-sm text-stone-300 leading-relaxed">
-              Four hours ago inside Bhor Ghat’s monsoon cloudburst, VayuGen Pharma’s Chief Compliance Officer was found dead inside First AC Coupé F on Train <span className="font-mono-noir text-amber-200">11301-S</span>—with the brass bolt locked from within and his watch shattered at <span className="font-mono-noir text-amber-200">22:11</span>.
+            <p className="text-sm text-[#c8bfb0] leading-relaxed">
+              Four hours ago inside Bhor Ghat’s monsoon cloudburst, VayuGen Pharma’s Chief Compliance Officer was found dead inside First AC Coupé F on Train <span className="font-mono-noir text-[#f2eadc]">11301-S</span>—with the brass bolt locked from within and his watch shattered at <span className="font-mono-noir text-[#f2eadc]">22:11</span>.
             </p>
-            <p className="text-xs text-stone-400 leading-relaxed">
-              Your subpoenas and informant calls are strictly rationed. Examine the physical dossier, dust latent ridges, lift surveillance out of darkness, and build an airtight <span className="text-amber-300">BNSS § 193</span> Charge Sheet.
+            <p className="text-xs text-[#948a7b] leading-relaxed">
+              Your subpoenas and informant calls are strictly rationed. Examine the physical dossier, dust latent ridges, lift surveillance out of darkness, and build an airtight <span className="text-[#c8a15a]">BNSS § 193</span> Charge Sheet.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono-noir text-[10px] uppercase tracking-wider">
-              <div className="px-2.5 py-2 rounded bg-black/45 border border-stone-800 text-amber-200">
+              <div className="px-3 py-2 rounded-[2px] bg-[#14110e] border border-[#efe7d8]/12 text-[#ded4c3]">
                 1. Inspect Dossier &amp; Forensics
               </div>
-              <div className="px-2.5 py-2 rounded bg-black/45 border border-stone-800 text-sky-200">
+              <div className="px-3 py-2 rounded-[2px] bg-[#14110e] border border-[#efe7d8]/12 text-[#ded4c3]">
                 2. Query CCTNS &amp; Interrogate
               </div>
-              <div className="px-2.5 py-2 rounded bg-black/45 border border-stone-800 text-emerald-200">
-                3. File BNSS § 193 Charge Sheet
+              <div className="px-3 py-2 rounded-[2px] bg-[#14110e] border border-[#efe7d8]/12 text-[#c8a15a]">
+                3. File BNSS § 193 Charge
               </div>
             </div>
-            <div className="flex items-center justify-between pt-2 border-t border-stone-800">
-              <span className="font-mono-noir text-[10px] uppercase tracking-wider text-stone-400">
-                Protocol: <strong className="text-amber-300">{difficultyMode.toUpperCase()}</strong>
+            <div className="flex items-center justify-between pt-3 border-t border-[#efe7d8]/12">
+              <span className="font-mono-noir text-[10px] uppercase tracking-[0.18em] text-[#857b6d]">
+                Protocol: <strong className="text-[#c8a15a]">{difficultyMode.toUpperCase()}</strong>
               </span>
               <button
                 onClick={() => {
                   monsoonAudio.playPaperPickup();
                   dismissBriefing();
                 }}
-                className="px-5 py-2.5 rounded bg-amber-600/28 hover:bg-amber-600/45 border border-amber-400 text-amber-50 font-mono-noir text-xs tracking-[0.18em] uppercase cursor-pointer transition"
+                className="px-6 py-2.5 rounded-[2px] bg-[#c8a15a] hover:bg-[#d8b572] text-[#090806] font-mono-noir text-xs font-semibold tracking-[0.2em] uppercase cursor-pointer transition"
               >
                 Begin Investigation
               </button>
