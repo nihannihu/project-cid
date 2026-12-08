@@ -202,11 +202,8 @@ export class WarRoomDurableObject extends DurableObject<Env> {
       const difficultyMode: 'inspector' | 'hardcore' =
         body.difficultyMode === 'inspector' ? 'inspector' : 'hardcore';
 
-      if (
-        existingCode &&
-        members.length > 0 &&
-        this.getMeta<string>('hostPlayerId', '') !== playerId
-      ) {
+      const storedHost = this.getMeta<string>('hostPlayerId', '');
+      if (existingCode && storedHost && storedHost !== playerId) {
         return Response.json(
           { ok: false, error: 'Room code is already active with another host.' },
           { status: 409 }
@@ -570,37 +567,29 @@ export default {
         officerName?: string;
         difficultyMode?: string;
       };
-      const code = sanitizeSquadCode(rawBody.requestedCode) || generateSecureSquadCode();
-      const stub = env.WAR_ROOM.getByName(code);
-      const initReq = new Request(url.toString(), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code,
-          playerId: rawBody.playerId,
-          officerName: rawBody.officerName,
-          difficultyMode: rawBody.difficultyMode,
-        }),
-      });
-      const res = await stub.fetch(initReq);
-      if (res.status === 409) {
-        const retryCode = generateSecureSquadCode();
-        const retryStub = env.WAR_ROOM.getByName(retryCode);
-        const retryRes = await retryStub.fetch(
+      let candidate = sanitizeSquadCode(rawBody.requestedCode) || generateSecureSquadCode();
+      let lastRes: Response | null = null;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const stub = env.WAR_ROOM.getByName(candidate);
+        const res = await stub.fetch(
           new Request(url.toString(), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              code: retryCode,
+              code: candidate,
               playerId: rawBody.playerId,
               officerName: rawBody.officerName,
               difficultyMode: rawBody.difficultyMode,
             }),
           })
         );
-        return withCors(retryRes);
+        lastRes = res;
+        if (res.status !== 409) {
+          return withCors(res);
+        }
+        candidate = generateSecureSquadCode();
       }
-      return withCors(res);
+      return withCors(lastRes || Response.json({ ok: false, error: 'Room code collision' }, { status: 409 }));
     }
 
     const lookupMatch = url.pathname.match(/^\/api\/squads\/([^/]+)$/);

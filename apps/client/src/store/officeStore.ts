@@ -402,7 +402,24 @@ function detectInitialQualityTier(): QualityTier {
 }
 
 function generateStablePlayerId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `CID-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+  }
   return `CID-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
+}
+
+function generateFreshSquadCode(): string {
+  let digits = 4819;
+  for (let i = 0; i < 8 && digits === 4819; i++) {
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const buf = new Uint32Array(1);
+      crypto.getRandomValues(buf);
+      digits = 1000 + (buf[0] % 9000);
+    } else {
+      digits = Math.floor(1000 + Math.random() * 9000);
+    }
+  }
+  return `SCB-${digits}`;
 }
 
 let boardSyncDebounceTimer: number | null = null;
@@ -476,7 +493,7 @@ export const useOfficeStore = create<OfficeState>()(
   finalGrade: null,
   difficultyMode: 'hardcore',
   officerName: 'Insp. A. Kulkarni',
-  squadCode: 'SCB-4819',
+  squadCode: generateFreshSquadCode(),
   hintsUsed: 0,
   rejectionCount: 0,
   caseElapsedSeconds: 0,
@@ -1118,6 +1135,15 @@ export const useOfficeStore = create<OfficeState>()(
 }),
 {
   name: PERSIST_STORAGE_KEY,
+  merge: (persistedState, currentState) => {
+    const incoming = (persistedState as Partial<OfficeState> | undefined) || {};
+    const savedCode = typeof incoming.squadCode === 'string' ? incoming.squadCode.trim().toUpperCase() : '';
+    return {
+      ...currentState,
+      ...incoming,
+      squadCode: !savedCode || savedCode === 'SCB-4819' ? generateFreshSquadCode() : savedCode,
+    };
+  },
   partialize: (state) => ({
     discoveredClues: state.discoveredClues,
     diarySolved: state.diarySolved,

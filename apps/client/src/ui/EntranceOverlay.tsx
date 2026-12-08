@@ -97,6 +97,7 @@ export function EntranceOverlay() {
   const [joinPreview, setJoinPreview] = useState<SquadPreview | null>(null);
   const [squadFeedback, setSquadFeedback] = useState<{ kind: 'info' | 'ok' | 'err'; text: string } | null>(null);
   const [squadBusy, setSquadBusy] = useState(false);
+  const [customCodeTyped, setCustomCodeTyped] = useState(false);
   const [copiedFlag, setCopiedFlag] = useState<'code' | 'link' | null>(null);
   const [chatInput, setChatInput] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(isFullscreenActive);
@@ -211,9 +212,8 @@ export function EntranceOverlay() {
     monsoonAudio.playPinClick();
     setSquadBusy(true);
     setJoinPreview(null);
-    const desired = forceNewCode
-      ? `SCB-${Math.floor(1000 + Math.random() * 8999)}`
-      : normalizeSquadCodeInput(squadCode) || `SCB-${Math.floor(1000 + Math.random() * 8999)}`;
+    const desired =
+      !forceNewCode && customCodeTyped ? normalizeSquadCodeInput(squadCode) || undefined : undefined;
     const res = await createSquadRoom({
       playerId,
       officerName: officerName || 'Insp. A. Kulkarni',
@@ -231,6 +231,7 @@ export function EntranceOverlay() {
       return null;
     }
 
+    setCustomCodeTyped(false);
     setSquadCode(res.code);
     connectToSquad(res.code, true);
     setSquadFeedback({
@@ -794,7 +795,10 @@ export function EntranceOverlay() {
                     <input
                       type="text"
                       value={squadCode}
-                      onChange={(e) => setSquadCode(e.target.value)}
+                      onChange={(e) => {
+                        setSquadCode(e.target.value);
+                        setCustomCodeTyped(true);
+                      }}
                       className="px-3.5 py-2 rounded bg-black/55 border border-amber-500/50 font-mono-noir text-lg font-bold tracking-[0.2em] text-amber-200 uppercase w-40 focus:outline-none"
                     />
                     <button

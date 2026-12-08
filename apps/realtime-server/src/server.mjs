@@ -524,7 +524,7 @@ const server = http.createServer(async (req, res) => {
       let code = requested || generateUniqueSquadCode();
       if (squads.has(code)) {
         const existing = squads.get(code);
-        if (existing.members.size > 0 && existing.hostPlayerId !== playerId) {
+        if (existing.hostPlayerId && existing.hostPlayerId !== playerId) {
           code = generateUniqueSquadCode();
         }
       }
