@@ -81,6 +81,37 @@ function walkSource(dir) {
 walkSource(srcDir);
 console.log('[INTEGRITY] Confirmed zero legacy .jpg evidence paths and zero landscape orientation locks');
 
+// 2b. Verify image-backed forensic stations invoke their ready-state setters after loading
+const forensicDir = path.join(srcDir, 'stations', 'forensics');
+const stationContracts = [
+  ['UVScannerStation.tsx', "loadEvidenceImage('/evidence/e09_uv_tray_ambient.webp')", 'setPhotoLoaded(true)'],
+  ['MagnifierStation.tsx', 'loadEvidenceImage(', 'setImageReady(true)'],
+  ['DarkroomStation.tsx', "loadEvidenceImage('/evidence/e13_monkey_hill_night.webp')", 'setSourceLoaded(true)'],
+];
+for (const [file, loaderCall, readySetter] of stationContracts) {
+  const code = fs.readFileSync(path.join(forensicDir, file), 'utf8');
+  assert.ok(code.includes(loaderCall), `${file} missing expected ${loaderCall}`);
+  assert.ok(code.includes(readySetter), `${file} must invoke ${readySetter} when image loads`);
+}
+console.log('[INTEGRITY] Confirmed all image-backed forensic stations trigger ready-state setters');
+
+// 2c. Verify Cloudflare Workers Static Assets _headers exists in public/ and dist/
+const expectedHeaderPaths = ['/assets/*', '/evidence/*', '/wasm/*'];
+for (const [label, dir] of [['public', publicDir], ['dist', path.join(ROOT, 'apps', 'client', 'dist')]]) {
+  const headersPath = path.join(dir, '_headers');
+  assert.ok(fs.existsSync(headersPath), `Missing ${label}/_headers for edge immutable caching`);
+  const hdrText = fs.readFileSync(headersPath, 'utf8');
+  assert.ok(hdrText.includes('! Cache-Control'), `${label}/_headers must detach default Cache-Control`);
+  assert.ok(
+    hdrText.includes('Cache-Control: public, max-age=31536000, immutable'),
+    `${label}/_headers missing immutable Cache-Control directive`,
+  );
+  for (const p of expectedHeaderPaths) {
+    assert.ok(hdrText.includes(p), `${label}/_headers missing path rule for ${p}`);
+  }
+}
+console.log('[INTEGRITY] Verified public/_headers and dist/_headers immutable cache rules');
+
 // 3. Verify compiled client dist bundle & ensure no hardcoded dev hosts leaked
 const distDir = path.join(ROOT, 'apps', 'client', 'dist');
 const distHtmlPath = path.join(distDir, 'index.html');

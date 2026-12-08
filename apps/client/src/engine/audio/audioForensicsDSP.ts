@@ -29,7 +29,6 @@ export class AudioForensicsDSP {
   private highpass: BiquadFilterNode | null = null;
   private lowpass: BiquadFilterNode | null = null;
   private notch: BiquadFilterNode | null = null;
-  private gain: GainNode | null = null;
   private analyser: AnalyserNode | null = null;
 
   private isPlaying = false;
@@ -170,7 +169,6 @@ export class AudioForensicsDSP {
     this.highpass = highpass;
     this.lowpass = lowpass;
     this.notch = notch;
-    this.gain = gain;
     this.analyser = analyser;
 
     return ctx;

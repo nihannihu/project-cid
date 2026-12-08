@@ -28,6 +28,7 @@ export function UVScannerStation({ isFound, onDiscover }: UVScannerStationProps)
     napkin: isFound,
   });
   const [photoLoaded, setPhotoLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const displayCanvasRef = useRef<HTMLCanvasElement>(null);
   const ambientCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -119,11 +120,10 @@ export function UVScannerStation({ isFound, onDiscover }: UVScannerStationProps)
       uCtx.restore();
 
       uvCanvasRef.current = uv;
-    }).catch(() => undefined);
-
-    return () => {
-      cancelled = true;
-    };
+      setPhotoLoaded(true);
+    }).catch(() => {
+      if (!cancelled) setLoadError(true);
+    });
 
     return () => {
       cancelled = true;
@@ -179,6 +179,7 @@ export function UVScannerStation({ isFound, onDiscover }: UVScannerStationProps)
     const canvas = displayCanvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     const x = Math.max(0, Math.min(CANVAS_W, ((clientX - rect.left) / rect.width) * CANVAS_W));
     const y = Math.max(0, Math.min(CANVAS_H, ((clientY - rect.top) / rect.height) * CANVAS_H));
     setBeamPos({ x, y });
@@ -245,15 +246,25 @@ export function UVScannerStation({ isFound, onDiscover }: UVScannerStationProps)
 
       {/* Real UV Evidence Tray Canvas */}
       <div className="flex-1 w-full flex flex-col items-center justify-center overflow-hidden px-2">
-        <canvas
-          ref={displayCanvasRef}
-          width={CANVAS_W}
-          height={CANVAS_H}
-          onPointerMove={(e) => sweepBeam(e.clientX, e.clientY)}
-          onPointerDown={(e) => sweepBeam(e.clientX, e.clientY)}
-          className="max-w-full max-h-[56vh] border border-violet-700/40 shadow-[0_24px_60px_rgba(0,0,0,0.88)] cursor-crosshair touch-none"
-          style={{ aspectRatio: `${CANVAS_W} / ${CANVAS_H}` }}
-        />
+        <div className="relative flex items-center justify-center max-w-full">
+          <canvas
+            ref={displayCanvasRef}
+            width={CANVAS_W}
+            height={CANVAS_H}
+            onPointerMove={(e) => sweepBeam(e.clientX, e.clientY)}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+              sweepBeam(e.clientX, e.clientY);
+            }}
+            className="max-w-full max-h-[56vh] border border-violet-700/40 shadow-[0_24px_60px_rgba(0,0,0,0.88)] cursor-crosshair touch-none"
+            style={{ aspectRatio: `${CANVAS_W} / ${CANVAS_H}` }}
+          />
+          {!photoLoaded && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#09070e]/80 font-mono-noir text-[11px] tracking-[0.16em] uppercase text-violet-300">
+              {loadError ? 'Evidence tray failed to load' : 'Loading 365nm tray...'}
+            </div>
+          )}
+        </div>
 
         {/* Clean Specimen Strip Below Photo (Zero Spoilers Prior to Scanning!) */}
         <div className="grid grid-cols-3 gap-4 w-full max-w-[940px] mt-2 font-mono-noir text-[10px] uppercase tracking-wider text-center">
