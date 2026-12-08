@@ -87,6 +87,7 @@ export function DiegeticHUD() {
   const dismissBreakingBanner = useOfficeStore((s) => s.dismissBreakingBanner);
   const discoveredClues = useOfficeStore((s) => s.discoveredClues);
   const difficultyMode = useOfficeStore((s) => s.difficultyMode);
+  const officerName = useOfficeStore((s) => s.officerName);
   const caseElapsedSeconds = useOfficeStore((s) => s.caseElapsedSeconds);
   const tickCaseTimer = useOfficeStore((s) => s.tickCaseTimer);
   const returnToLobby = useOfficeStore((s) => s.returnToLobby);
@@ -553,8 +554,11 @@ export function DiegeticHUD() {
       {!briefingSeen && Object.keys(discoveredClues).length === 0 && (
         <div className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/78 backdrop-blur-sm p-4">
           <div className="max-w-lg w-full rounded-xl bg-[#120f0b]/95 border border-amber-600/45 p-6 sm:p-7 shadow-[0_28px_80px_rgba(0,0,0,0.95)] space-y-4">
-            <div className="font-mono-noir text-[10px] tracking-[0.26em] uppercase text-amber-400">
-              PUNE SPECIAL CRIME BRANCH · 01:40 IST DISPATCH
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono-noir text-[10px] tracking-[0.2em] uppercase text-amber-400">
+              <span>PUNE SPECIAL CRIME BRANCH · 01:40 IST DISPATCH</span>
+              <span className="text-emerald-300">
+                REPORTING OFFICER: {(officerName || 'Insp. A. Kulkarni').toUpperCase()}
+              </span>
             </div>
             <h2 className="font-serif-noir text-2xl sm:text-3xl text-[#f5ecdc]">
               Carriage No. 4 — Locked From Inside
@@ -565,6 +569,17 @@ export function DiegeticHUD() {
             <p className="text-xs text-stone-400 leading-relaxed">
               Your subpoenas and informant calls are strictly rationed. Examine the physical dossier, dust latent ridges, lift surveillance out of darkness, and build an airtight <span className="text-amber-300">BNSS § 193</span> Charge Sheet.
             </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono-noir text-[10px] uppercase tracking-wider">
+              <div className="px-2.5 py-2 rounded bg-black/45 border border-stone-800 text-amber-200">
+                1. Inspect Dossier &amp; Forensics
+              </div>
+              <div className="px-2.5 py-2 rounded bg-black/45 border border-stone-800 text-sky-200">
+                2. Query CCTNS &amp; Interrogate
+              </div>
+              <div className="px-2.5 py-2 rounded bg-black/45 border border-stone-800 text-emerald-200">
+                3. File BNSS § 193 Charge Sheet
+              </div>
+            </div>
             <div className="flex items-center justify-between pt-2 border-t border-stone-800">
               <span className="font-mono-noir text-[10px] uppercase tracking-wider text-stone-400">
                 Protocol: <strong className="text-amber-300">{difficultyMode.toUpperCase()}</strong>

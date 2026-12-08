@@ -10,9 +10,11 @@ import {
   LogIn,
   LogOut,
   Maximize2,
+  Microscope,
   Minimize2,
   Play,
   RefreshCw,
+  Scale,
   Search,
   Send,
   Shield,
@@ -48,6 +50,14 @@ import { EvidenceImage } from './EvidenceImage';
 
 type LobbyTab = 'cases' | 'leaderboards' | 'squad' | 'career';
 type LeaderboardPillar = 'first-try' | 'cold-logic' | 'hardcore-speed' | 'squad';
+type PendingNameAction =
+  | 'enter-case'
+  | 'create-squad'
+  | 'create-squad-fresh'
+  | 'join-squad'
+  | 'copy-code'
+  | 'copy-link'
+  | null;
 
 const SQUAD_ROLES: SquadRole[] = [
   'Lead Inspector',
@@ -104,8 +114,9 @@ export function EntranceOverlay() {
   const [isFullscreen, setIsFullscreen] = useState(isFullscreenActive);
   const [nameModalOpen, setNameModalOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
+  const [pendingAction, setPendingAction] = useState<PendingNameAction>(null);
 
-  const showNamePrompt = !officerNameConfirmed || nameModalOpen;
+  const showNamePrompt = nameModalOpen;
 
   useEffect(() => {
     if (!showNamePrompt) return;
@@ -209,12 +220,21 @@ export function EntranceOverlay() {
 
   if (enteredOffice) return null;
 
-  const handleEnter = () => {
+  const enterOfficeNow = () => {
     monsoonAudio.init(audioMix, audioMuted);
     enterOffice();
     window.setTimeout(() => {
       triggerLightning();
     }, 1800);
+  };
+
+  const handleEnter = () => {
+    if (!officerNameConfirmed) {
+      setPendingAction('enter-case');
+      setNameModalOpen(true);
+      return;
+    }
+    enterOfficeNow();
   };
 
   const handleRefreshLeaderboard = async () => {
@@ -224,7 +244,15 @@ export function EntranceOverlay() {
     setLbRefreshing(false);
   };
 
-  const handleCreateLiveSquad = async (forceNewCode = false): Promise<string | null> => {
+  const handleCreateLiveSquad = async (
+    forceNewCode = false,
+    nameOverride?: string
+  ): Promise<string | null> => {
+    if (!officerNameConfirmed && !nameOverride) {
+      setPendingAction(forceNewCode ? 'create-squad-fresh' : 'create-squad');
+      setNameModalOpen(true);
+      return null;
+    }
     monsoonAudio.playPinClick();
     setSquadBusy(true);
     setJoinPreview(null);
@@ -232,7 +260,7 @@ export function EntranceOverlay() {
       !forceNewCode && customCodeTyped ? normalizeSquadCodeInput(squadCode) || undefined : undefined;
     const res = await createSquadRoom({
       playerId,
-      officerName: officerName || 'Insp. A. Kulkarni',
+      officerName: nameOverride || officerName || 'Insp. A. Kulkarni',
       role: officerRole,
       difficultyMode,
       requestedCode: desired,
@@ -283,7 +311,12 @@ export function EntranceOverlay() {
     });
   };
 
-  const handleJoinSquad = async () => {
+  const handleJoinSquad = async (nameOverride?: string) => {
+    if (!officerNameConfirmed && !nameOverride) {
+      setPendingAction('join-squad');
+      setNameModalOpen(true);
+      return;
+    }
     const clean = normalizeSquadCodeInput(joinPreview?.code || joinCodeInput);
     if (!clean || clean.length < 4) {
       setSquadFeedback({ kind: 'err', text: 'Enter a valid Squad Code (e.g. SCB-4819).' });
@@ -308,15 +341,20 @@ export function EntranceOverlay() {
     connectToSquad(check.squad.code, false);
     setSquadFeedback({
       kind: 'ok',
-      text: `Joined Live Squad ${check.squad.code} as ${officerName} (${officerRole}).`,
+      text: `Joined Live Squad ${check.squad.code} as ${nameOverride || officerName} (${officerRole}).`,
     });
   };
 
-  const handleCopy = async (mode: 'code' | 'link') => {
+  const handleCopy = async (mode: 'code' | 'link', nameOverride?: string) => {
+    if (!officerNameConfirmed && !nameOverride && warRoomStatus !== 'connected') {
+      setPendingAction(mode === 'code' ? 'copy-code' : 'copy-link');
+      setNameModalOpen(true);
+      return;
+    }
     // CRITICAL: Auto-create & register live room BEFORE copying so friends NEVER get "Squad code not found"!
     let activeCode: string | null = squadCode;
     if (warRoomStatus !== 'connected') {
-      activeCode = await handleCreateLiveSquad(false);
+      activeCode = await handleCreateLiveSquad(false, nameOverride);
       if (!activeCode) return;
     }
     const clean = normalizeSquadCodeInput(activeCode || squadCode);
@@ -357,8 +395,8 @@ export function EntranceOverlay() {
   const featuredCase = SEASON_1_CASES[0];
 
   return (
-    <div className="fixed inset-0 h-[100dvh] z-40 flex flex-col bg-[#050609]/80 backdrop-blur-[5px] text-[#ebe2d2] overflow-y-auto no-scrollbar safe-inset">
-      {/* First-Time Officer Duty Sign-In & Rename Modal (No login/password needed) */}
+    <div className="fixed inset-0 h-[100dvh] z-40 flex flex-col bg-[radial-gradient(ellipse_at_top,rgba(26,18,12,0.72)_0%,rgba(6,6,9,0.92)_68%,rgba(4,4,6,0.97)_100%)] backdrop-blur-[4px] text-[#ebe2d2] overflow-y-auto no-scrollbar safe-inset">
+      {/* Officer Duty Sign-In & Callsign Modal (Triggered on Open Case File / Squad Join or Badge Edit) */}
       {showNamePrompt && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/82 backdrop-blur-md p-4">
           <div className="w-full max-w-md rounded-xl bg-[#110e0b]/98 border border-amber-500/50 shadow-[0_28px_90px_rgba(0,0,0,0.96)] p-6 space-y-4">
@@ -367,10 +405,10 @@ export function EntranceOverlay() {
                 Maharashtra CID · Special Crime Branch
               </div>
               <h2 className="font-serif-noir text-2xl text-[#f5ecdc]">
-                {officerNameConfirmed ? 'Update Officer Callsign' : 'Officer Duty Sign-In'}
+                {officerNameConfirmed && !pendingAction ? 'Update Officer Callsign' : 'Officer Duty Sign-In'}
               </h2>
               <p className="text-xs text-stone-300 leading-relaxed">
-                Enter your name or callsign. Saved automatically on this device for Squad War Room &amp; Global Leaderboards — no login or password needed.
+                Enter your name or callsign before entering the Bureau. Saved automatically on this device for Squad War Room &amp; Global Leaderboards — no password needed.
               </p>
             </div>
 
@@ -383,10 +421,26 @@ export function EntranceOverlay() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (nameDraft.trim().length < 2) return;
+                const cleanName = nameDraft.trim();
+                if (cleanName.length < 2) return;
                 monsoonAudio.playPinClick();
-                confirmOfficerName(nameDraft.trim());
+                confirmOfficerName(cleanName);
                 setNameModalOpen(false);
+                const nextAction = pendingAction;
+                setPendingAction(null);
+                if (nextAction === 'enter-case') {
+                  enterOfficeNow();
+                } else if (nextAction === 'join-squad') {
+                  void handleJoinSquad(cleanName);
+                } else if (nextAction === 'create-squad') {
+                  void handleCreateLiveSquad(false, cleanName);
+                } else if (nextAction === 'create-squad-fresh') {
+                  void handleCreateLiveSquad(true, cleanName);
+                } else if (nextAction === 'copy-code') {
+                  void handleCopy('code', cleanName);
+                } else if (nextAction === 'copy-link') {
+                  void handleCopy('link', cleanName);
+                }
               }}
               className="space-y-4"
             >
@@ -401,21 +455,26 @@ export function EntranceOverlay() {
               />
 
               <div className="flex items-center justify-end gap-2.5">
-                {officerNameConfirmed && nameModalOpen && (
-                  <button
-                    type="button"
-                    onClick={() => setNameModalOpen(false)}
-                    className="px-4 py-2 rounded-lg bg-black/50 hover:bg-stone-900 border border-stone-700 font-mono-noir text-xs uppercase tracking-wider text-stone-300 cursor-pointer transition"
-                  >
-                    Cancel
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingAction(null);
+                    setNameModalOpen(false);
+                  }}
+                  className="px-4 py-2 rounded-lg bg-black/50 hover:bg-stone-900 border border-stone-700 font-mono-noir text-xs uppercase tracking-wider text-stone-300 cursor-pointer transition"
+                >
+                  Cancel
+                </button>
                 <button
                   type="submit"
                   disabled={nameDraft.trim().length < 2}
                   className="px-5 py-2.5 rounded-lg bg-amber-600/35 hover:bg-amber-600/50 disabled:opacity-45 border border-amber-400 font-mono-noir text-xs uppercase tracking-[0.16em] font-bold text-amber-50 cursor-pointer transition"
                 >
-                  Save Badge &amp; Enter
+                  {pendingAction === 'enter-case'
+                    ? 'Save Badge & Open Case'
+                    : pendingAction
+                      ? 'Save Badge & Continue'
+                      : 'Save Callsign'}
                 </button>
               </div>
             </form>
@@ -495,14 +554,23 @@ export function EntranceOverlay() {
 
           {/* Clickable Officer Identity Pill (Desktop + Mobile) */}
           <button
-            onClick={() => setNameModalOpen(true)}
+            onClick={() => {
+              setPendingAction(null);
+              setNameModalOpen(true);
+            }}
             title="Edit Officer Callsign & Service Record"
             className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-md bg-black/45 hover:bg-stone-900 border border-stone-800 hover:border-amber-500/45 font-mono-noir text-[10px] uppercase tracking-wider sm:tracking-widest text-stone-200 cursor-pointer transition"
           >
             <Shield className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span className="truncate max-w-[140px] sm:max-w-none">
-              <span className="hidden lg:inline">{rank} · </span>
-              {officerName || 'Set Name'}
+              {officerNameConfirmed ? (
+                <>
+                  <span className="hidden lg:inline">{rank} · </span>
+                  {officerName}
+                </>
+              ) : (
+                'Set Callsign'
+              )}
             </span>
           </button>
         </div>
@@ -510,12 +578,12 @@ export function EntranceOverlay() {
 
       {/* Main Lobby Content */}
       <div className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-8 py-4 sm:py-6">
-        {/* ==================== TAB 1: CASE FILES ==================== */}
+        {/* ==================== TAB 1: CASE FILES (AAA NOIR LANDING SHOWCASE) ==================== */}
         {tab === 'cases' && (
-          <div className="space-y-6">
+          <div className="space-y-7">
             {/* Featured Case 01 Hero Card */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 rounded-xl overflow-hidden bg-[#110e0b]/92 border border-amber-600/35 shadow-[0_28px_80px_rgba(0,0,0,0.88)]">
-              <div className="lg:col-span-5 relative min-h-[240px]">
+            <div className="grid grid-cols-1 lg:grid-cols-12 rounded-2xl overflow-hidden bg-gradient-to-br from-[#14100c]/96 via-[#0d0b09]/96 to-[#090807]/96 border border-amber-500/35 shadow-[0_32px_100px_rgba(0,0,0,0.94)]">
+              <div className="lg:col-span-5 relative min-h-[260px] lg:min-h-[420px]">
                 <EvidenceImage
                   priority
                   wrapperClassName="w-full h-full"
@@ -523,31 +591,80 @@ export function EntranceOverlay() {
                   alt={featuredCase.title}
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-[#110e0b] via-transparent to-transparent" />
-                <div className="absolute top-3 left-3 px-2.5 py-1 rounded bg-black/75 border border-amber-400/45 font-mono-noir text-[10px] uppercase tracking-widest text-amber-300">
-                  {featuredCase.caseNumber}
+                <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-[#0d0b09] via-transparent to-black/40" />
+                <div className="absolute top-3.5 left-3.5 px-2.5 py-1 rounded bg-emerald-950/90 border border-emerald-400/60 font-mono-noir text-[10px] uppercase tracking-widest text-emerald-200 font-bold">
+                  CASE 01 · PLAYABLE NOW
                 </div>
-                {caseSolved && finalGrade && (
-                  <div className="absolute bottom-3 left-3 px-3 py-1 rounded bg-emerald-950/90 border border-emerald-400/60 font-mono-noir text-xs font-bold text-emerald-200 uppercase">
-                    Conviction Secured · Grade {finalGrade}
-                  </div>
-                )}
+                <div className="absolute top-3.5 right-3.5 px-2.5 py-1 rounded bg-black/80 border border-amber-500/40 font-mono-noir text-[10px] uppercase tracking-wider text-amber-300">
+                  FIR 0418/2026
+                </div>
+                <div className="absolute bottom-3.5 left-3.5 right-3.5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="px-2.5 py-1 rounded bg-black/80 border border-stone-700/70 font-mono-noir text-[10px] uppercase tracking-wider text-stone-200">
+                    TRAIN 11301-S · BHOR GHAT · {featuredCase.date}
+                  </span>
+                  {caseSolved && finalGrade && (
+                    <span className="px-3 py-1 rounded bg-emerald-950/90 border border-emerald-400/60 font-mono-noir text-xs font-bold text-emerald-200 uppercase">
+                      Convicted · Grade {finalGrade}
+                    </span>
+                  )}
+                </div>
               </div>
 
-              <div className="lg:col-span-7 p-6 sm:p-7 flex flex-col justify-between space-y-5">
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center gap-3 font-mono-noir text-[10px] uppercase tracking-widest text-stone-400">
-                    <span>{featuredCase.date}</span>
-                    <span>·</span>
-                    <span>{featuredCase.estTime}</span>
-                    <span>·</span>
-                    <span className="text-amber-300">{featuredCase.firstTryRate}</span>
+              <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-5">
+                <div className="space-y-3">
+                  <div className="font-mono-noir text-[10px] uppercase tracking-[0.24em] text-amber-400">
+                    Season 1 Prologue · Interactive 3D Forensic Thriller
                   </div>
 
-                  <h2 className="font-serif-noir text-3xl sm:text-4xl font-semibold text-[#f5ecdc]">
-                    {featuredCase.title}
-                  </h2>
-                  <p className="text-sm text-stone-300 leading-relaxed">{featuredCase.hook}</p>
+                  <div>
+                    <h2 className="font-serif-noir text-3xl sm:text-5xl font-semibold text-[#f5ecdc] leading-tight">
+                      Carriage No. 4{' '}
+                      <span className="text-amber-300/85 font-normal italic text-xl sm:text-2xl block sm:inline">
+                        — The Monsoon Express
+                      </span>
+                    </h2>
+                  </div>
+
+                  <p className="text-sm text-stone-300 leading-relaxed">
+                    A pharma whistleblower is found dead inside a First AC coupé bolted from the inside. Sweep 365nm UV light, dust latent prints, crack a seized phone, interrogate 5 suspects, and win a Sessions Court conviction — solo or with a live squad.
+                  </p>
+
+                  {/* 3-Pillar Feature Strip */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                    <div className="flex items-start gap-2 p-2.5 rounded-lg bg-black/45 border border-stone-800/90">
+                      <Microscope className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                      <div className="min-w-0">
+                        <div className="font-mono-noir text-[10px] uppercase tracking-wider text-amber-200 font-bold">
+                          5 Forensic Labs
+                        </div>
+                        <div className="text-[11px] text-stone-400 leading-tight mt-0.5">
+                          3.8× Lens · UV · Darkroom · EQ
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2 p-2.5 rounded-lg bg-black/45 border border-stone-800/90">
+                      <Users className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                      <div className="min-w-0">
+                        <div className="font-mono-noir text-[10px] uppercase tracking-wider text-sky-200 font-bold">
+                          1–4 Player Co-Op
+                        </div>
+                        <div className="text-[11px] text-stone-400 leading-tight mt-0.5">
+                          Live Sync Board &amp; Team Chat
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2 p-2.5 rounded-lg bg-black/45 border border-stone-800/90">
+                      <Scale className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                      <div className="min-w-0">
+                        <div className="font-mono-noir text-[10px] uppercase tracking-wider text-emerald-200 font-bold">
+                          Sessions Trial
+                        </div>
+                        <div className="text-[11px] text-stone-400 leading-tight mt-0.5">
+                          BNSS § 193 Charge &amp; Rebuttal
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Dual Difficulty Selector */}
@@ -602,23 +719,77 @@ export function EntranceOverlay() {
                       ? `Squad ${squadCode} (${warRoomMembers.length}/4 Live)`
                       : clueCount > 0
                       ? `Saved Dossier: ${clueCount} Clues Logged · Credibility ${credibilityScore}%`
-                      : 'Fresh Docket · Solo or up to 4-Player Squad Co-Op'}
+                      : `Est. ${featuredCase.estTime} · Solo or 2–4 Player Squad`}
                   </div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <button
                       onClick={() => setTab('squad')}
-                      className="px-4 py-3 rounded bg-[#1a1510] hover:bg-[#241d15] border border-stone-700 text-stone-200 font-mono-noir text-[11px] uppercase tracking-wider cursor-pointer transition"
+                      className="flex items-center gap-1.5 px-4 py-3 rounded-lg bg-[#1a1510] hover:bg-[#241d15] border border-stone-700 text-stone-200 font-mono-noir text-[11px] uppercase tracking-wider cursor-pointer transition"
                     >
-                      {warRoomStatus === 'connected' ? 'Squad Room' : 'Play With Team'}
+                      <Users className="w-3.5 h-3.5 text-sky-400" />
+                      <span>{warRoomStatus === 'connected' ? 'Squad Room' : 'Play With Team (2–4P)'}</span>
                     </button>
                     <button
                       onClick={handleEnter}
-                      className="px-7 py-3 rounded bg-amber-600/28 hover:bg-amber-600/42 border border-amber-400 text-amber-50 font-mono-noir text-xs tracking-[0.22em] uppercase shadow-[0_0_28px_rgba(245,158,11,0.22)] cursor-pointer transition"
+                      className="flex items-center gap-2 px-7 py-3 rounded-lg bg-gradient-to-r from-amber-600/45 via-amber-500/35 to-amber-600/45 hover:from-amber-500/60 hover:to-amber-500/50 border border-amber-400 text-amber-50 font-mono-noir text-xs font-bold tracking-[0.22em] uppercase shadow-[0_0_32px_rgba(245,158,11,0.28)] cursor-pointer transition"
                     >
-                      {clueCount > 0 ? 'Resume Investigation' : 'Open Case File'}
+                      <Play className="w-3.5 h-3.5 fill-amber-200 text-amber-200" />
+                      <span>{clueCount > 0 ? 'Resume Investigation' : 'Open Case File'}</span>
                     </button>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* Inside the Investigation Visual Showcase */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-mono-noir text-[11px] uppercase tracking-[0.22em] text-amber-300/90">
+                  Inside the Investigation — Built for Real Deduction
+                </h3>
+                <span className="font-mono-noir text-[10px] text-stone-500 uppercase tracking-wider">
+                  No Login Required · Browser 3D Engine
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {[
+                  {
+                    img: '/evidence/thumb/e09_uv_tray_ambient.webp',
+                    eyebrow: '01 · Forensic Workbench',
+                    desc: 'Sweep 365nm UV blacklight, dust latent ridges & isolate 21:42 audio.',
+                  },
+                  {
+                    img: '/evidence/thumb/e13_monkey_hill_night.webp',
+                    eyebrow: '02 · Darkroom & Digital Ops',
+                    desc: 'Push night culvert footage in Rust/WASM & crack seized smartphones.',
+                  },
+                  {
+                    img: '/evidence/thumb/cctv_e21_csmt.webp',
+                    eyebrow: '03 · Interrogation & Courtroom',
+                    desc: 'Break 5 suspect alibis with CCTV & defeat Defense Counsel at trial.',
+                  },
+                ].map((card) => (
+                  <div
+                    key={card.eyebrow}
+                    className="rounded-xl overflow-hidden bg-[#100e0c]/92 border border-stone-800/90 shadow-lg"
+                  >
+                    <div className="h-32 relative overflow-hidden">
+                      <EvidenceImage
+                        wrapperClassName="w-full h-full"
+                        src={card.img}
+                        alt={card.eyebrow}
+                        className="w-full h-full object-cover brightness-90"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#100e0c] via-transparent to-transparent" />
+                    </div>
+                    <div className="p-4 space-y-1">
+                      <div className="font-mono-noir text-[10px] uppercase tracking-[0.18em] text-amber-400">
+                        {card.eyebrow}
+                      </div>
+                      <p className="text-xs text-stone-300 leading-relaxed">{card.desc}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
