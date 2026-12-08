@@ -112,6 +112,13 @@ for (const [label, dir] of [['public', publicDir], ['dist', path.join(ROOT, 'app
 }
 console.log('[INTEGRITY] Verified public/_headers and dist/_headers immutable cache rules');
 
+// 2d. Verify incoming team chat popup support in store and HUD
+const officeStoreSrc = fs.readFileSync(path.join(srcDir, 'store', 'officeStore.ts'), 'utf8');
+const diegeticHudSrc = fs.readFileSync(path.join(srcDir, 'ui', 'DiegeticHUD.tsx'), 'utf8');
+assert.ok(officeStoreSrc.includes('incomingChatPopups'), 'officeStore.ts must define incomingChatPopups state');
+assert.ok(diegeticHudSrc.includes('incomingChatPopups'), 'DiegeticHUD.tsx must render incomingChatPopups');
+console.log('[INTEGRITY] Confirmed incoming squad chat popup state and HUD renderer');
+
 // 3. Verify compiled client dist bundle & ensure no hardcoded dev hosts leaked
 const distDir = path.join(ROOT, 'apps', 'client', 'dist');
 const distHtmlPath = path.join(distDir, 'index.html');

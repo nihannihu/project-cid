@@ -208,6 +208,9 @@ interface OfficeState {
   warRoomMembers: SquadMember[];
   warRoomChat: SquadChatMessage[];
   squadFeedToast: string | null;
+  squadDrawerOpen: boolean;
+  unreadSquadChatCount: number;
+  incomingChatPopups: SquadChatMessage[];
   globalLeaderboard: LeaderboardRun[];
   serverOnline: boolean;
   pendingInviteCode: string | null;
@@ -276,6 +279,9 @@ interface OfficeState {
   setWarRoomChat: (messages: SquadChatMessage[]) => void;
   appendWarRoomChat: (message: SquadChatMessage) => void;
   setSquadFeedToast: (msg: string | null) => void;
+  setSquadDrawerOpen: (open: boolean) => void;
+  dismissChatPopup: (id: string) => void;
+  clearChatPopups: () => void;
   setGlobalLeaderboard: (runs: LeaderboardRun[], online: boolean) => void;
   applyRemoteSnapshot: (snapshot: {
     squadCode: string;
@@ -519,6 +525,9 @@ export const useOfficeStore = create<OfficeState>()(
   warRoomMembers: [],
   warRoomChat: [],
   squadFeedToast: null,
+  squadDrawerOpen: false,
+  unreadSquadChatCount: 0,
+  incomingChatPopups: [],
   globalLeaderboard: [],
   serverOnline: false,
   pendingInviteCode: null,
@@ -983,14 +992,43 @@ export const useOfficeStore = create<OfficeState>()(
     set((s) => ({
       warRoomStatus: status,
       warRoomMembers: members !== undefined ? members : status === 'offline' ? [] : s.warRoomMembers,
+      ...(status === 'offline'
+        ? { squadDrawerOpen: false, unreadSquadChatCount: 0, incomingChatPopups: [] }
+        : {}),
     })),
   setWarRoomChat: (messages) => set({ warRoomChat: messages }),
   appendWarRoomChat: (message) =>
     set((s) => {
       if (s.warRoomChat.some((m) => m.id === message.id)) return s;
-      return { warRoomChat: [...s.warRoomChat.slice(-49), message] };
+      const isTeammateMessage = !message.isSystem && message.playerId !== s.playerId;
+      const nextChat = [...s.warRoomChat.slice(-49), message];
+      if (isTeammateMessage && !s.squadDrawerOpen && s.enteredOffice) {
+        return {
+          warRoomChat: nextChat,
+          unreadSquadChatCount: s.unreadSquadChatCount + 1,
+          incomingChatPopups: [...s.incomingChatPopups.slice(-2), message],
+        };
+      }
+      if (isTeammateMessage && !s.squadDrawerOpen) {
+        return {
+          warRoomChat: nextChat,
+          unreadSquadChatCount: s.unreadSquadChatCount + 1,
+        };
+      }
+      return { warRoomChat: nextChat };
     }),
   setSquadFeedToast: (msg) => set({ squadFeedToast: msg }),
+  setSquadDrawerOpen: (open) =>
+    set((s) => ({
+      squadDrawerOpen: open,
+      unreadSquadChatCount: open ? 0 : s.unreadSquadChatCount,
+      incomingChatPopups: open ? [] : s.incomingChatPopups,
+    })),
+  dismissChatPopup: (id) =>
+    set((s) => ({
+      incomingChatPopups: s.incomingChatPopups.filter((m) => m.id !== id),
+    })),
+  clearChatPopups: () => set({ incomingChatPopups: [] }),
   setGlobalLeaderboard: (runs, online) => set({ globalLeaderboard: runs, serverOnline: online }),
   applyRemoteSnapshot: (snapshot) =>
     set((s) => {

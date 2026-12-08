@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   ChevronLeft,
@@ -100,10 +100,17 @@ export function DiegeticHUD() {
   const warRoomChat = useOfficeStore((s) => s.warRoomChat);
   const squadFeedToast = useOfficeStore((s) => s.squadFeedToast);
   const setSquadFeedToast = useOfficeStore((s) => s.setSquadFeedToast);
+  const squadDrawerOpen = useOfficeStore((s) => s.squadDrawerOpen);
+  const setSquadDrawerOpen = useOfficeStore((s) => s.setSquadDrawerOpen);
+  const unreadSquadChatCount = useOfficeStore((s) => s.unreadSquadChatCount);
+  const incomingChatPopups = useOfficeStore((s) => s.incomingChatPopups);
+  const dismissChatPopup = useOfficeStore((s) => s.dismissChatPopup);
 
-  const [squadDrawerOpen, setSquadDrawerOpen] = useState(false);
   const [squadChatText, setSquadChatText] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(isFullscreenActive);
+  const chatListRef = useRef<HTMLDivElement>(null);
+  const chatInputRef = useRef<HTMLInputElement>(null);
+  const popupTimersRef = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     const syncFs = () => setIsFullscreen(isFullscreenActive());
@@ -136,6 +143,11 @@ export function DiegeticHUD() {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'Escape') {
         const st = useOfficeStore.getState();
+        if (st.squadDrawerOpen) {
+          monsoonAudio.playPaperPickup();
+          setSquadDrawerOpen(false);
+          return;
+        }
         if (st.prosecutionOpen) {
           monsoonAudio.playPaperPickup();
           setProsecutionOpen(false);
@@ -287,6 +299,46 @@ export function DiegeticHUD() {
     return () => window.clearTimeout(t);
   }, [squadFeedToast, setSquadFeedToast]);
 
+  // Auto-dismiss incoming team chat popups after 6.5s each
+  useEffect(() => {
+    const activeIds = new Set(incomingChatPopups.map((m) => m.id));
+    for (const [id, timer] of popupTimersRef.current.entries()) {
+      if (!activeIds.has(id)) {
+        window.clearTimeout(timer);
+        popupTimersRef.current.delete(id);
+      }
+    }
+    for (const msg of incomingChatPopups) {
+      if (!popupTimersRef.current.has(msg.id)) {
+        const timer = window.setTimeout(() => {
+          popupTimersRef.current.delete(msg.id);
+          dismissChatPopup(msg.id);
+        }, 6500);
+        popupTimersRef.current.set(msg.id, timer);
+      }
+    }
+  }, [incomingChatPopups, dismissChatPopup]);
+
+  useEffect(() => {
+    const timers = popupTimersRef.current;
+    return () => {
+      for (const timer of timers.values()) {
+        window.clearTimeout(timer);
+      }
+      timers.clear();
+    };
+  }, []);
+
+  // Keep Squad Comms scrolled to latest message and focus input on open
+  useEffect(() => {
+    if (!squadDrawerOpen) return;
+    if (chatListRef.current) {
+      chatListRef.current.scrollTop = chatListRef.current.scrollHeight;
+    }
+    const t = window.setTimeout(() => chatInputRef.current?.focus(), 40);
+    return () => window.clearTimeout(t);
+  }, [squadDrawerOpen, warRoomChat.length]);
+
   if (!enteredOffice) return null;
 
   const handleStationClick = (id: StationId) => {
@@ -358,9 +410,82 @@ export function DiegeticHUD() {
         </button>
       )}
 
+      {/* INCOMING TEAM CHAT POPUPS (Auto-pop over Desk and all fullscreen stations) */}
+      {incomingChatPopups.length > 0 && !squadDrawerOpen && warRoomStatus === 'connected' && (
+        <div className="pointer-events-none fixed bottom-20 sm:bottom-6 right-3 sm:right-6 z-[65] w-[min(22rem,calc(100vw-1.5rem))] flex flex-col gap-2">
+          {incomingChatPopups.map((msg) => (
+            <div
+              key={msg.id}
+              role="button"
+              tabIndex={0}
+              onClick={() => {
+                monsoonAudio.playPaperPickup();
+                setSquadDrawerOpen(true);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  monsoonAudio.playPaperPickup();
+                  setSquadDrawerOpen(true);
+                }
+              }}
+              className="pointer-events-auto text-left rounded-xl bg-[#0e1217]/95 hover:bg-[#141a21]/98 backdrop-blur-md border border-emerald-400/70 shadow-[0_18px_50px_rgba(0,0,0,0.92)] px-3.5 py-2.5 cursor-pointer transition"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0 animate-pulse" />
+                  <span className="font-mono-noir text-[10px] font-bold uppercase tracking-wider text-emerald-300 truncate">
+                    {msg.officerName}
+                  </span>
+                  <span className="font-mono-noir text-[9px] text-stone-400 shrink-0">
+                    Squad {squadCode} · {msg.time}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    dismissChatPopup(msg.id);
+                  }}
+                  title="Dismiss message popup"
+                  className="p-0.5 text-stone-400 hover:text-white cursor-pointer shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="text-xs sm:text-[13px] text-stone-100 mt-1 leading-snug break-words">
+                {msg.text}
+              </div>
+              <div className="font-mono-noir text-[9px] uppercase tracking-[0.16em] text-amber-300/85 mt-1.5">
+                Tap to reply in Squad Comms
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* UNREAD SQUAD CHAT PILL WHEN INSIDE FULLSCREEN STATIONS */}
+      {anyOverlayOpen &&
+        warRoomStatus === 'connected' &&
+        !squadDrawerOpen &&
+        unreadSquadChatCount > 0 &&
+        incomingChatPopups.length === 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              monsoonAudio.playPaperPickup();
+              setSquadDrawerOpen(true);
+            }}
+            className="pointer-events-auto fixed bottom-5 right-3 sm:right-6 z-[63] flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-950/90 hover:bg-emerald-900/95 backdrop-blur-md border border-emerald-400/70 text-emerald-100 font-mono-noir text-[10px] uppercase tracking-wider shadow-[0_12px_36px_rgba(0,0,0,0.85)] cursor-pointer"
+          >
+            <MessageSquare className="w-3.5 h-3.5 text-emerald-300" />
+            <span>{unreadSquadChatCount} New Squad Msg · Reply</span>
+          </button>
+        )}
+
       {/* IN-GAME SQUAD PRESENCE & COMMS DRAWER */}
       {squadDrawerOpen && warRoomStatus === 'connected' && (
-        <div className="pointer-events-auto fixed top-16 left-4 sm:left-7 z-[59] w-80 max-w-[92vw] rounded-xl bg-[#0e0c0a]/95 backdrop-blur-md border border-amber-500/45 shadow-[0_24px_70px_rgba(0,0,0,0.94)] overflow-hidden">
+        <div className="pointer-events-auto fixed top-16 left-4 sm:left-7 z-[64] w-80 max-w-[92vw] rounded-xl bg-[#0e0c0a]/95 backdrop-blur-md border border-amber-500/45 shadow-[0_24px_70px_rgba(0,0,0,0.94)] overflow-hidden">
           <div className="px-3.5 py-2.5 bg-black/50 border-b border-stone-800 flex items-center justify-between">
             <span className="font-mono-noir text-[10px] uppercase tracking-wider text-amber-300 font-bold">
               Squad {squadCode} · {warRoomMembers.length}/4 Online
@@ -383,7 +508,7 @@ export function DiegeticHUD() {
               </div>
             ))}
           </div>
-          <div className="h-36 overflow-y-auto p-2.5 space-y-1.5 text-[11px]">
+          <div ref={chatListRef} className="h-36 overflow-y-auto p-2.5 space-y-1.5 text-[11px]">
             {warRoomChat.map((m) => (
               <div key={m.id} className={m.isSystem ? 'text-amber-300/85 font-mono-noir text-[10px]' : 'text-stone-200'}>
                 {!m.isSystem && (
@@ -406,6 +531,7 @@ export function DiegeticHUD() {
             className="p-2 border-t border-stone-800 flex gap-1.5"
           >
             <input
+              ref={chatInputRef}
               type="text"
               value={squadChatText}
               onChange={(e) => setSquadChatText(e.target.value)}
@@ -484,7 +610,7 @@ export function DiegeticHUD() {
 
             {warRoomStatus === 'connected' && (
               <button
-                onClick={() => setSquadDrawerOpen((v) => !v)}
+                onClick={() => setSquadDrawerOpen(!squadDrawerOpen)}
                 title="Toggle Squad Presence & Comms"
                 className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-950/65 hover:bg-emerald-900/70 border border-emerald-400/55 font-mono-noir text-[9px] uppercase tracking-wider text-emerald-200 cursor-pointer shrink-0 whitespace-nowrap"
               >
@@ -492,6 +618,11 @@ export function DiegeticHUD() {
                 <span>
                   {squadCode} · {warRoomMembers.length}
                 </span>
+                {unreadSquadChatCount > 0 && (
+                  <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-amber-400 text-black font-bold text-[9px] leading-tight">
+                    {unreadSquadChatCount}
+                  </span>
+                )}
               </button>
             )}
           </div>
@@ -629,12 +760,17 @@ export function DiegeticHUD() {
 
             {warRoomStatus === 'connected' && (
               <button
-                onClick={() => setSquadDrawerOpen((v) => !v)}
+                onClick={() => setSquadDrawerOpen(!squadDrawerOpen)}
                 title={`Squad ${squadCode} (${warRoomMembers.length} live)`}
                 className="sm:hidden flex items-center gap-1 px-1.5 py-1 rounded-full bg-emerald-950/75 border border-emerald-400/55 font-mono-noir text-[9px] text-emerald-200 cursor-pointer"
               >
                 <MessageSquare className="w-3 h-3 text-emerald-300" />
                 <span>{warRoomMembers.length}</span>
+                {unreadSquadChatCount > 0 && (
+                  <span className="px-1 rounded-full bg-amber-400 text-black font-bold text-[8.5px] leading-tight">
+                    {unreadSquadChatCount}
+                  </span>
+                )}
               </button>
             )}
 

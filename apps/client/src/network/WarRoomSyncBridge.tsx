@@ -85,7 +85,17 @@ export function connectToSquad(code: string, asHost = false): void {
         }
       },
       onChat: (message) => {
-        useOfficeStore.getState().appendWarRoomChat(message);
+        const cur = useOfficeStore.getState();
+        const shouldChime =
+          !message.isSystem &&
+          message.playerId !== cur.playerId &&
+          cur.enteredOffice &&
+          !cur.squadDrawerOpen &&
+          !cur.warRoomChat.some((m) => m.id === message.id);
+        cur.appendWarRoomChat(message);
+        if (shouldChime) {
+          monsoonAudio.playPinClick();
+        }
       },
       onLaunch: (difficultyMode, fromOfficer) => {
         const cur = useOfficeStore.getState();
