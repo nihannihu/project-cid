@@ -129,10 +129,19 @@ function atomicWriteDb(data) {
 const dbState = ensureDb();
 
 function sanitizeSquadCode(raw) {
-  const cleaned = String(raw || '')
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9-]/g, '');
+  let text = String(raw || '').trim();
+  const match = text.match(/[?&]squad=([^&#\s]+)/i);
+  if (match) {
+    try {
+      text = decodeURIComponent(match[1]);
+    } catch {
+      text = match[1];
+    }
+  }
+  const cleaned = text.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  if (/^\d{4}$/.test(cleaned)) return `SCB-${cleaned}`;
+  const compact = cleaned.match(/^([A-Z]{2,5})(\d{4})$/);
+  if (compact) return `${compact[1]}-${compact[2]}`;
   if (!/^[A-Z0-9-]{4,12}$/.test(cleaned)) return null;
   return cleaned;
 }
@@ -540,9 +549,15 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  const squadLookupMatch = pathname.match(/^\/api\/squads\/([A-Za-z0-9-]+)$/);
+  const squadLookupMatch = pathname.match(/^\/api\/squads\/([^/]+)$/);
   if (method === 'GET' && squadLookupMatch) {
-    const code = sanitizeSquadCode(squadLookupMatch[1]);
+    let rawSeg = squadLookupMatch[1];
+    try {
+      rawSeg = decodeURIComponent(rawSeg);
+    } catch {
+      // Keep raw segment
+    }
+    const code = sanitizeSquadCode(rawSeg);
     if (!code || !squads.has(code)) {
       sendJson(res, 404, {
         ok: false,
@@ -578,13 +593,19 @@ const wss = new WebSocketServer({ noServer: true });
 
 server.on('upgrade', (request, socket, head) => {
   const reqUrl = new URL(request.url || '/', `http://${request.headers.host || 'localhost'}`);
-  const match = reqUrl.pathname.match(/^\/ws\/warroom\/([A-Za-z0-9-]+)$/);
+  const match = reqUrl.pathname.match(/^\/ws\/warroom\/([^/]+)$/);
   if (!match) {
     socket.destroy();
     return;
   }
 
-  const code = sanitizeSquadCode(match[1]);
+  let rawSeg = match[1];
+  try {
+    rawSeg = decodeURIComponent(rawSeg);
+  } catch {
+    // Keep raw segment
+  }
+  const code = sanitizeSquadCode(rawSeg);
   if (!code) {
     socket.destroy();
     return;

@@ -28,6 +28,7 @@ import {
   createSquadRoom,
   fetchGlobalLeaderboard,
   lookupSquadRoom,
+  normalizeSquadCodeInput,
   warRoomClient,
   type SquadPreview,
   type SquadRole,
@@ -206,11 +207,13 @@ export function EntranceOverlay() {
     setLbRefreshing(false);
   };
 
-  const handleCreateLiveSquad = async (forceNewCode = false) => {
+  const handleCreateLiveSquad = async (forceNewCode = false): Promise<string | null> => {
     monsoonAudio.playPinClick();
     setSquadBusy(true);
     setJoinPreview(null);
-    const desired = forceNewCode ? `SCB-${Math.floor(1000 + Math.random() * 8999)}` : squadCode;
+    const desired = forceNewCode
+      ? `SCB-${Math.floor(1000 + Math.random() * 8999)}`
+      : normalizeSquadCodeInput(squadCode) || `SCB-${Math.floor(1000 + Math.random() * 8999)}`;
     const res = await createSquadRoom({
       playerId,
       officerName: officerName || 'Insp. A. Kulkarni',
@@ -223,25 +226,27 @@ export function EntranceOverlay() {
     if (!res.ok || !res.code) {
       setSquadFeedback({
         kind: 'err',
-        text: res.error || 'Could not reach server to register live squad.',
+        text: res.error || 'Could not reach Cloudflare War Room server to open live squad.',
       });
-      return;
+      return null;
     }
 
     setSquadCode(res.code);
     connectToSquad(res.code, true);
     setSquadFeedback({
       kind: 'ok',
-      text: `Live War Room ${res.code} open! Share this code or invite link with up to 3 partners.`,
+      text: `Live Global War Room ${res.code} is OPEN! Friends on any phone or PC can join now.`,
     });
+    return res.code;
   };
 
   const handleCheckSquad = async () => {
-    const clean = joinCodeInput.trim().toUpperCase();
-    if (!clean) {
-      setSquadFeedback({ kind: 'err', text: 'Paste a partner Squad Code first (e.g. SCB-4819).' });
+    const clean = normalizeSquadCodeInput(joinCodeInput);
+    if (!clean || clean.length < 4) {
+      setSquadFeedback({ kind: 'err', text: 'Paste a partner Squad Code or invite link first (e.g. SCB-4819).' });
       return;
     }
+    setJoinCodeInput(clean);
     monsoonAudio.playPinClick();
     setSquadBusy(true);
     const res = await lookupSquadRoom(clean);
@@ -250,7 +255,7 @@ export function EntranceOverlay() {
       setJoinPreview(null);
       setSquadFeedback({
         kind: 'err',
-        text: res.error || `No active room found for "${clean}".`,
+        text: res.error || `No active room found for "${clean}". Ask your partner to click Create Live Squad first.`,
       });
       return;
     }
@@ -262,19 +267,22 @@ export function EntranceOverlay() {
   };
 
   const handleJoinSquad = async () => {
-    const clean = (joinPreview?.code || joinCodeInput).trim().toUpperCase();
+    const clean = normalizeSquadCodeInput(joinPreview?.code || joinCodeInput);
     if (!clean || clean.length < 4) {
-      setSquadFeedback({ kind: 'err', text: 'Enter a valid Squad Code (4–12 characters).' });
+      setSquadFeedback({ kind: 'err', text: 'Enter a valid Squad Code (e.g. SCB-4819).' });
       return;
     }
+    setJoinCodeInput(clean);
     monsoonAudio.playPinClick();
     setSquadBusy(true);
-    const check = joinPreview ? { ok: true, squad: joinPreview } : await lookupSquadRoom(clean);
+    const check = joinPreview && joinPreview.code === clean
+      ? { ok: true, squad: joinPreview }
+      : await lookupSquadRoom(clean);
     setSquadBusy(false);
     if (!check.ok || !check.squad) {
       setSquadFeedback({
         kind: 'err',
-        text: check.error || `No active room found for "${clean}". Ask your partner to click Create Live Squad first.`,
+        text: check.error || `No active room found for "${clean}". Ask your partner to click Create Live Squad or Copy Code first.`,
       });
       return;
     }
@@ -283,21 +291,32 @@ export function EntranceOverlay() {
     connectToSquad(check.squad.code, false);
     setSquadFeedback({
       kind: 'ok',
-      text: `Joined Squad ${check.squad.code} as ${officerName} (${officerRole}).`,
+      text: `Joined Live Squad ${check.squad.code} as ${officerName} (${officerRole}).`,
     });
   };
 
   const handleCopy = async (mode: 'code' | 'link') => {
+    // CRITICAL: Auto-create & register live room BEFORE copying so friends NEVER get "Squad code not found"!
+    let activeCode: string | null = squadCode;
+    if (warRoomStatus !== 'connected') {
+      activeCode = await handleCreateLiveSquad(false);
+      if (!activeCode) return;
+    }
+    const clean = normalizeSquadCodeInput(activeCode || squadCode);
     const value =
       mode === 'code'
-        ? squadCode
-        : `${window.location.origin}/?squad=${encodeURIComponent(squadCode)}`;
+        ? clean
+        : `${window.location.origin}/?squad=${encodeURIComponent(clean)}`;
     try {
       await navigator.clipboard.writeText(value);
       setCopiedFlag(mode);
-      window.setTimeout(() => setCopiedFlag((c) => (c === mode ? null : c)), 2200);
+      setSquadFeedback({
+        kind: 'ok',
+        text: `Room ${clean} is LIVE & ${mode === 'code' ? 'code' : 'invite link'} copied! Paste to your friend on WhatsApp/Discord.`,
+      });
+      window.setTimeout(() => setCopiedFlag((c) => (c === mode ? null : c)), 2500);
     } catch {
-      setSquadFeedback({ kind: 'info', text: `Copy manually: ${value}` });
+      setSquadFeedback({ kind: 'ok', text: `Room ${clean} is LIVE! Share manually: ${value}` });
     }
   };
 
@@ -743,11 +762,15 @@ export function EntranceOverlay() {
                 {warRoomStatus === 'connected' ? (
                   <span className="px-3 py-1.5 rounded bg-emerald-950/60 border border-emerald-500/50 text-emerald-200 flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>LIVE IN SQUAD {squadCode}</span>
+                    <span>LIVE GLOBAL ROOM · {squadCode} (READY FOR FRIENDS)</span>
+                  </span>
+                ) : warRoomStatus === 'connecting' ? (
+                  <span className="px-3 py-1.5 rounded bg-amber-950/50 border border-amber-500/45 text-amber-200">
+                    CONNECTING TO GLOBAL WAR ROOM...
                   </span>
                 ) : (
                   <span className="px-3 py-1.5 rounded bg-black/50 border border-stone-800 text-stone-400">
-                    NOT CONNECTED TO LIVE SQUAD
+                    NOT HOSTED YET — CLICK CREATE OR COPY TO OPEN LIVE ROOM
                   </span>
                 )}
               </div>

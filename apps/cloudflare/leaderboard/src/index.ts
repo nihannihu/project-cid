@@ -81,11 +81,32 @@ function mapRow(row: LeaderboardRow): LeaderboardRun {
   };
 }
 
+const CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
+
+function withCors(res: Response): Response {
+  const headers = new Headers(res.headers);
+  for (const [k, v] of Object.entries(CORS_HEADERS)) {
+    headers.set(k, v);
+  }
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
+  });
+}
+
 function sanitizeSquadCode(raw: unknown): string | undefined {
-  const cleaned = String(raw || '')
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9-]/g, '');
+  let text = String(raw || '').trim();
+  const match = text.match(/[?&]squad=([^&#\s]+)/i);
+  if (match) text = decodeURIComponent(match[1]);
+  const cleaned = text.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  if (/^\d{4}$/.test(cleaned)) return `SCB-${cleaned}`;
+  const compact = cleaned.match(/^([A-Z]{2,5})(\d{4})$/);
+  if (compact) return `${compact[1]}-${compact[2]}`;
   if (!/^[A-Z0-9-]{4,12}$/.test(cleaned)) return undefined;
   return cleaned;
 }
@@ -116,6 +137,19 @@ async function queryRuns(db: D1Database): Promise<LeaderboardRun[]> {
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+    const res = await handleLeaderboardRequest(request, env, ctx);
+    return withCors(res);
+  },
+};
+
+async function handleLeaderboardRequest(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext
+): Promise<Response> {
     const url = new URL(request.url);
     await ensureSchema(env.LEADERBOARD_DB);
 
@@ -225,5 +259,4 @@ export default {
     }
 
     return Response.json({ ok: false, error: 'Leaderboard endpoint not found.' }, { status: 404 });
-  },
-};
+}
