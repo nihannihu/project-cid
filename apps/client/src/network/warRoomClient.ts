@@ -112,7 +112,10 @@ export function getBackendOrigins(): {
   const forceLocal = new URLSearchParams(window.location.search).get('backend') === 'local';
   const useSameOrigin =
     !forceLocal &&
-    (host.endsWith('.workers.dev') || port === '18080' || port === '18787');
+    (host === 'cid.nihu.in' ||
+      host.endsWith('.workers.dev') ||
+      port === '18080' ||
+      port === '18787');
 
   if (forceLocal || useSameOrigin) {
     const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';

@@ -1,5 +1,7 @@
 # PROJECT CID — Case 01: Carriage No. 4 (The Monsoon Express)
 
+**Play Live:** https://cid.nihu.in
+
 [![CI Quality Gate](https://github.com/nihannihu/project-cid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nihannihu/project-cid/actions/workflows/ci.yml)
 [![CD Cloudflare Edge Deploy](https://github.com/nihannihu/project-cid/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/nihannihu/project-cid/actions/workflows/deploy.yml)
 

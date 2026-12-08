@@ -3,6 +3,12 @@
   "name": "cid-gateway",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-08",
+  "routes": [
+    {
+      "pattern": "cid.nihu.in",
+      "custom_domain": true
+    }
+  ],
   "observability": {
     "enabled": true,
     "traces": {
