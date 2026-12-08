@@ -42,10 +42,9 @@ import {
 } from './lobbyData';
 import {
   isFullscreenActive,
-  isMobileViewport,
-  requestFullscreenLandscape,
   toggleFullscreen,
 } from './MobileOrientationGate';
+import { EvidenceImage } from './EvidenceImage';
 
 type LobbyTab = 'cases' | 'leaderboards' | 'squad' | 'career';
 type LeaderboardPillar = 'first-try' | 'cold-logic' | 'hardcore-speed' | 'squad';
@@ -194,9 +193,6 @@ export function EntranceOverlay() {
 
   const handleEnter = () => {
     monsoonAudio.init(audioMix, audioMuted);
-    if (isMobileViewport()) {
-      void requestFullscreenLandscape();
-    }
     enterOffice();
     window.setTimeout(() => {
       triggerLightning();
@@ -315,9 +311,6 @@ export function EntranceOverlay() {
 
   const handleLaunchSquad = () => {
     monsoonAudio.init(audioMix, audioMuted);
-    if (isMobileViewport()) {
-      void requestFullscreenLandscape();
-    }
     if (warRoomStatus === 'connected') {
       warRoomClient.sendLaunch();
     }
@@ -390,8 +383,8 @@ export function EntranceOverlay() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => void toggleFullscreen()}
-            title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen Landscape'}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-black/50 hover:bg-stone-900 border border-amber-500/35 font-mono-noir text-[10px] uppercase tracking-wider text-amber-200 cursor-pointer transition"
+            title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-black/50 hover:bg-stone-900 border border-amber-500/35 font-mono-noir text-[10px] uppercase tracking-wider text-amber-200 cursor-pointer transition"
           >
             {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
@@ -417,7 +410,9 @@ export function EntranceOverlay() {
             {/* Featured Case 01 Hero Card */}
             <div className="grid grid-cols-1 lg:grid-cols-12 rounded-xl overflow-hidden bg-[#110e0b]/92 border border-amber-600/35 shadow-[0_28px_80px_rgba(0,0,0,0.88)]">
               <div className="lg:col-span-5 relative min-h-[240px]">
-                <img
+                <EvidenceImage
+                  priority
+                  wrapperClassName="w-full h-full"
                   src={featuredCase.coverImg}
                   alt={featuredCase.title}
                   className="w-full h-full object-cover"
@@ -543,7 +538,8 @@ export function EntranceOverlay() {
                     className="group text-left rounded-lg overflow-hidden bg-[#100e0c]/90 border border-stone-800 hover:border-amber-700/50 transition cursor-pointer"
                   >
                     <div className="h-32 relative overflow-hidden">
-                      <img
+                      <EvidenceImage
+                        wrapperClassName="w-full h-full"
                         src={c.coverImg}
                         alt={c.title}
                         className="w-full h-full object-cover grayscale brightness-50 group-hover:scale-105 transition duration-500"

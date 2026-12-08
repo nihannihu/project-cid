@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { NoirOfficeScene } from './engine/scene/NoirOfficeScene';
 import { EntranceOverlay } from './ui/EntranceOverlay';
 import { DiegeticHUD } from './ui/DiegeticHUD';
@@ -12,13 +13,16 @@ import { InterrogationRoom } from './stations/interrogation/InterrogationRoom';
 import { ProsecutionWorkbench } from './stations/prosecution/ProsecutionWorkbench';
 import { CaseJournalModal } from './ui/CaseJournalModal';
 import { WarRoomSyncBridge } from './network/WarRoomSyncBridge';
-import { MobileOrientationGate } from './ui/MobileOrientationGate';
+import { preloadEvidenceAssets } from './utils/evidenceAssets';
 
 export function App() {
+  useEffect(() => {
+    preloadEvidenceAssets();
+  }, []);
+
   return (
     <main className="relative w-full h-full overflow-hidden bg-[#060608]">
       <WarRoomSyncBridge />
-      <MobileOrientationGate />
       <NoirOfficeScene />
       <EntranceOverlay />
       <DiegeticHUD />

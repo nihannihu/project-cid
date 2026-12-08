@@ -32,7 +32,7 @@ export const INTERROGATION_SUSPECTS: InterrogationSuspect[] = [
     berth: 'Coupé E · Berth 17',
     role: 'Former VayuGen Toxicologist / Clinical Auditor',
     voiceProfile: 'kavita',
-    coverImage: '/evidence/e09_uv_tray_ambient.jpg',
+    coverImage: '/evidence/thumb/e09_uv_tray_ambient.webp',
     openingStatement:
       'Inspector, it is nearly two in the morning. I stayed inside Coupé E with my migraine tablet and headphones from Thane onwards. I barely recognized Vikramaditya Deshmukh in that rain.',
     statements: [
@@ -66,7 +66,7 @@ export const INTERROGATION_SUSPECTS: InterrogationSuspect[] = [
     berth: 'Cabin B · Berth 5',
     role: 'Retired Central Railway Mechanical Engineer',
     voiceProfile: 'devendra',
-    coverImage: '/evidence/e08_door_lock_macro.jpg',
+    coverImage: '/evidence/thumb/e08_door_lock_macro.webp',
     openingStatement:
       'I retired from Lonavala Traction Shed eight years ago, Inspector. I boarded Karjat for my morning ophthalmology appointment at Sassoon Hospital. I don’t even know how modern LHB locks operate.',
     statements: [
@@ -100,7 +100,7 @@ export const INTERROGATION_SUSPECTS: InterrogationSuspect[] = [
     berth: 'Staff Seat',
     role: 'IRCTC 1AC Coach Attendant (Carriage H1)',
     voiceProfile: 'suresh',
-    coverImage: '/evidence/cctv_e23_pantry.jpg',
+    coverImage: '/evidence/thumb/cctv_e23_pantry.webp',
     openingStatement:
       'Sahib, I swear on my children! I served hot tea before Karjat, pushed the dinner trolley into Cabin C at Monkey Hill halt, and stayed right by my attendant vestibule seat until Lonavala!',
     statements: [
@@ -134,7 +134,7 @@ export const INTERROGATION_SUSPECTS: InterrogationSuspect[] = [
     berth: 'Cabin A · Berth 1',
     role: 'VP Commercial, VayuGen Pharma',
     voiceProfile: 'rohan',
-    coverImage: '/evidence/cctv_e21_csmt.jpg',
+    coverImage: '/evidence/thumb/cctv_e21_csmt.webp',
     openingStatement:
       'Inspector Kulkarni, yes, Vikram and I had words at CSMT Concourse about company compliance. After Karjat I bolted Cabin A-1 and slept straight through until Lonavala.',
     statements: [
@@ -161,7 +161,7 @@ export const INTERROGATION_SUSPECTS: InterrogationSuspect[] = [
     berth: 'Cabin B · Berth 8',
     role: 'Pharma Regional Sales Representative',
     voiceProfile: 'nikhil',
-    coverImage: '/evidence/phone_csmt_board.jpg',
+    coverImage: '/evidence/thumb/phone_csmt_board.webp',
     openingStatement:
       'Sir, I’m just a medical sales rep heading home to Kothrud with my bag. I didn’t even know VayuGen’s Compliance chief was riding in H1 until GRP stopped us!',
     statements: [

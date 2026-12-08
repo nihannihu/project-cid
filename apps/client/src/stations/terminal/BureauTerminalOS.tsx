@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useOfficeStore } from '../../store/officeStore';
 import { monsoonAudio } from '../../engine/audio/monsoonAudio';
+import { EvidenceImage } from '../../ui/EvidenceImage';
 import {
   CCTV_FEEDS,
   LAND_EXTRACTS,
@@ -249,10 +250,11 @@ export function BureauTerminalOS() {
                       {art.isKey2004 ? (
                         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 mt-3 items-start">
                           <div className="md:col-span-5">
-                            <img
-                              src="/evidence/polaroid_2004_fire.jpg"
+                            <EvidenceImage
+                              wrapperClassName="w-full rounded-sm border border-[#7c7058]"
+                              src="/evidence/polaroid_2004_fire.webp"
                               alt="Bhiwandi 2004 Blaze Archive Photograph"
-                              className="w-full rounded-sm border border-[#7c7058] grayscale contrast-125"
+                              className="w-full h-auto grayscale contrast-125"
                             />
                             <div className="text-[10px] font-mono-noir text-[#4a3e2d] mt-1">
                               ARCHIVE PHOTO: VAYUGEN BHIWANDI ANNEX II (18 NOV 2004)
@@ -474,17 +476,21 @@ export function BureauTerminalOS() {
                   {/* Authentic Grainy Surveillance DVR Frame */}
                   <div className="md:col-span-7 relative rounded-lg bg-black border border-slate-700 overflow-hidden shadow-2xl">
                     {activeCctv.sceneType === 'pantry' && (
-                      <img
-                        src="/evidence/cctv_e23_pantry.jpg"
+                      <EvidenceImage
+                        priority
+                        wrapperClassName="w-full h-64 sm:h-72"
+                        src="/evidence/cctv_e23_pantry.webp"
                         alt="11301-S Pantry Car CCTV 21:42"
-                        className="w-full h-64 sm:h-72 object-cover contrast-115 brightness-95"
+                        className="w-full h-full object-cover contrast-115 brightness-95"
                       />
                     )}
                     {activeCctv.sceneType === 'csmt' && (
-                      <img
-                        src="/evidence/cctv_e21_csmt.jpg"
+                      <EvidenceImage
+                        priority
+                        wrapperClassName="w-full h-64 sm:h-72"
+                        src="/evidence/cctv_e21_csmt.webp"
                         alt="Mumbai CSMT Platform 14 CCTV 18:55"
-                        className="w-full h-64 sm:h-72 object-cover contrast-115 brightness-95"
+                        className="w-full h-full object-cover contrast-115 brightness-95"
                       />
                     )}
                     {activeCctv.sceneType === 'ghat' && (

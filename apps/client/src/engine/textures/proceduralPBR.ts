@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadEvidenceImage } from '../../utils/evidenceAssets';
 
 function makeCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement('canvas');
@@ -564,10 +565,10 @@ export function createCorkboardTextures(): { map: THREE.CanvasTexture; bumpMap: 
       } else {
         const key =
           c.scene === 'fire'
-            ? '/evidence/polaroid_2004_fire.jpg'
+            ? '/evidence/thumb/polaroid_2004_fire.webp'
             : c.scene === 'culvert'
-            ? '/evidence/e13_monkey_hill_night.jpg'
-            : '/evidence/e07_karjat_polaroid.jpg';
+            ? '/evidence/thumb/e13_monkey_hill_night.webp'
+            : '/evidence/thumb/e07_karjat_polaroid.webp';
         const img = loaded[key];
         if (img && img.complete && img.naturalWidth > 0) {
           if (c.scene === 'victim') {
@@ -678,18 +679,16 @@ export function createCorkboardTextures(): { map: THREE.CanvasTexture; bumpMap: 
 
   if (typeof Image !== 'undefined') {
     const assetUrls = [
-      '/evidence/e07_karjat_polaroid.jpg',
-      '/evidence/polaroid_2004_fire.jpg',
-      '/evidence/e13_monkey_hill_night.jpg',
+      '/evidence/thumb/e07_karjat_polaroid.webp',
+      '/evidence/thumb/polaroid_2004_fire.webp',
+      '/evidence/thumb/e13_monkey_hill_night.webp',
     ];
     for (const url of assetUrls) {
-      const img = new Image();
-      img.src = url;
-      loaded[url] = img;
-      img.onload = () => {
+      void loadEvidenceImage(url).then((img) => {
+        loaded[url] = img;
         drawBoardCardsAndStrings();
         mapTex.needsUpdate = true;
-      };
+      }).catch(() => undefined);
     }
   }
 

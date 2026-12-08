@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import type { BoardCard } from '../../store/officeStore';
+import { EvidenceImage } from '../../ui/EvidenceImage';
 
 export function getCardDimensions(kind: BoardCard['kind']): { w: number; h: number } {
   switch (kind) {
@@ -262,8 +263,9 @@ function PolaroidVisual({
     <div className="w-full h-[254px] bg-[#ece3cf] pt-5 px-3 pb-3 border border-[#c7bca4] flex flex-col justify-between shadow-inner">
       <div className="w-full h-[168px] overflow-hidden bg-[#0c0f14] relative">
         {scene === 'victim' && (
-          <img
-            src="/evidence/e07_karjat_polaroid.jpg"
+          <EvidenceImage
+            wrapperClassName="w-full h-full"
+            src="/evidence/thumb/e07_karjat_polaroid.webp"
             alt="Coupé F Window Inspection"
             draggable={false}
             className="w-full h-full object-cover object-[70%_48%] scale-[1.8] saturate-[0.55] contrast-[1.2] brightness-[0.88]"
@@ -271,8 +273,9 @@ function PolaroidVisual({
         )}
 
         {scene === 'karjat' && (
-          <img
-            src="/evidence/e07_karjat_polaroid.jpg"
+          <EvidenceImage
+            wrapperClassName="w-full h-full"
+            src="/evidence/thumb/e07_karjat_polaroid.webp"
             alt="Karjat Platform 2 Candid"
             draggable={false}
             className="w-full h-full object-cover"
@@ -280,8 +283,9 @@ function PolaroidVisual({
         )}
 
         {scene === 'fire' && (
-          <img
-            src="/evidence/polaroid_2004_fire.jpg"
+          <EvidenceImage
+            wrapperClassName="w-full h-full"
+            src="/evidence/thumb/polaroid_2004_fire.webp"
             alt="2004 Bhiwandi Fire Press Archive"
             draggable={false}
             className="w-full h-full object-cover"
@@ -289,8 +293,9 @@ function PolaroidVisual({
         )}
 
         {scene === 'culvert' && (
-          <img
-            src="/evidence/e13_monkey_hill_night.jpg"
+          <EvidenceImage
+            wrapperClassName="w-full h-full"
+            src="/evidence/thumb/e13_monkey_hill_night.webp"
             alt="Monkey Hill Culvert Night Drop"
             draggable={false}
             className="w-full h-full object-cover contrast-[1.15]"

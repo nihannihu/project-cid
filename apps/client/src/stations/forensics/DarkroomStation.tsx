@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, RotateCcw, Sliders } from 'lucide-react';
 import { monsoonAudio } from '../../engine/audio/monsoonAudio';
+import { loadEvidenceImage } from '../../utils/evidenceAssets';
 
 interface DarkroomStationProps {
   isFound: boolean;
@@ -26,9 +27,7 @@ export function DarkroomStation({ isFound, onDiscover }: DarkroomStationProps) {
   // Load real Monkey Hill Night Surveillance photo and crush to -3.6 EV underexposed raw negative buffer
   useEffect(() => {
     let cancelled = false;
-    const img = new Image();
-    img.src = '/evidence/e13_monkey_hill_night.jpg';
-    img.onload = () => {
+    void loadEvidenceImage('/evidence/e13_monkey_hill_night.webp').then((img) => {
       if (cancelled) return;
       const off = document.createElement('canvas');
       off.width = IMG_W;
@@ -48,7 +47,7 @@ export function DarkroomStation({ isFound, onDiscover }: DarkroomStationProps) {
 
       rawBufferRef.current = raw;
       setSourceLoaded(true);
-    };
+    }).catch(() => undefined);
 
     return () => {
       cancelled = true;

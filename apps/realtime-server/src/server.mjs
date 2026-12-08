@@ -408,7 +408,11 @@ function serveStaticSpa(reqPath, res) {
 
   if (candidate.startsWith(DIST_DIR) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
     const ext = path.extname(candidate).toLowerCase();
-    res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+    const headers = { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' };
+    if (relPath.startsWith('evidence/') || relPath.startsWith('assets/')) {
+      headers['Cache-Control'] = 'public, max-age=31536000, immutable';
+    }
+    res.writeHead(200, headers);
     fs.createReadStream(candidate).pipe(res);
     return;
   }

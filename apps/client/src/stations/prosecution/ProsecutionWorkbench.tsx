@@ -19,6 +19,7 @@ import {
   warRoomClient,
 } from '../../network/warRoomClient';
 import { computeOfficerRank } from '../../ui/lobbyData';
+import { EvidenceImage } from '../../ui/EvidenceImage';
 import {
   ALL_CITABLE_EXHIBITS,
   CONSPIRACY_ROLES,
@@ -649,10 +650,11 @@ export function ProsecutionWorkbench() {
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
             <div className="md:col-span-5">
-              <img
-                src="/evidence/e07_karjat_polaroid.jpg"
+              <EvidenceImage
+                wrapperClassName="w-full rounded-sm border border-[#7c7058]"
+                src="/evidence/thumb/e07_karjat_polaroid.webp"
                 alt="11301-S Monsoon Express at Karjat"
-                className="w-full rounded-sm border border-[#7c7058] grayscale contrast-125"
+                className="w-full h-auto grayscale contrast-125"
               />
               <div className="font-mono-noir text-[10px] text-[#4e4030] mt-1.5">
                 CARRIAGE H1 SEALED · TWO SEPARATE CRIMES SEPARATED BY 7 MINUTES PROVEN BEYOND DOUBT

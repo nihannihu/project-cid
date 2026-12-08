@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Flashlight } from 'lucide-react';
 import { monsoonAudio } from '../../engine/audio/monsoonAudio';
+import { loadEvidenceImage } from '../../utils/evidenceAssets';
 
 interface UVScannerStationProps {
   isFound: boolean;
@@ -10,7 +11,7 @@ interface UVScannerStationProps {
 const CANVAS_W = 940;
 const CANVAS_H = 528;
 
-// Exact pixel anchors matching /evidence/e09_uv_tray_ambient.jpg (left thermos, center carafe, right napkin)
+// Exact pixel anchors matching /evidence/e09_uv_tray_ambient.webp (left thermos, center carafe, right napkin)
 const ZONES = {
   chai: { x: 202, y: 264, r: 115 },
   carafe: { x: 492, y: 264, r: 120 },
@@ -36,9 +37,7 @@ export function UVScannerStation({ isFound, onDiscover }: UVScannerStationProps)
 
   useEffect(() => {
     let cancelled = false;
-    const img = new Image();
-    img.src = '/evidence/e09_uv_tray_ambient.jpg';
-    img.onload = () => {
+    void loadEvidenceImage('/evidence/e09_uv_tray_ambient.webp').then((img) => {
       if (cancelled) return;
 
       // 1. Ambient photograph layer
@@ -120,7 +119,10 @@ export function UVScannerStation({ isFound, onDiscover }: UVScannerStationProps)
       uCtx.restore();
 
       uvCanvasRef.current = uv;
-      setPhotoLoaded(true);
+    }).catch(() => undefined);
+
+    return () => {
+      cancelled = true;
     };
 
     return () => {

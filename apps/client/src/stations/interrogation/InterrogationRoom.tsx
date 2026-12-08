@@ -14,6 +14,7 @@ import { monsoonAudio } from '../../engine/audio/monsoonAudio';
 import { voiceDrama, type VoiceProfileId } from '../../engine/audio/voiceDramaEngine';
 import { ALL_CITABLE_EXHIBITS } from '../prosecution/chargeSheetData';
 import { INTERROGATION_SUSPECTS } from './interrogationData';
+import { EvidenceImage } from '../../ui/EvidenceImage';
 
 interface TranscriptEntry {
   id: string;
@@ -322,7 +323,8 @@ export function InterrogationRoom() {
           <div className="shrink-0 p-2.5 sm:p-4 border-b border-stone-800 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
             <div className="flex items-center gap-3">
               <div className="relative w-10 h-10 sm:w-14 sm:h-14 rounded-lg overflow-hidden border border-amber-600/45 bg-black shrink-0">
-                <img
+                <EvidenceImage
+                  wrapperClassName="w-full h-full"
                   src={suspect.coverImage}
                   alt={suspect.name}
                   className="w-full h-full object-cover grayscale contrast-125 brightness-75"

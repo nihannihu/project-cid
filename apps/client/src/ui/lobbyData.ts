@@ -27,7 +27,7 @@ export const SEASON_1_CASES: SeasonCaseEntry[] = [
     difficultyStars: 4,
     estTime: '2.5 – 4.5 Hrs',
     firstTryRate: '31% First-Try Conviction',
-    coverImg: '/evidence/e07_karjat_polaroid.jpg',
+    coverImg: '/evidence/thumb/e07_karjat_polaroid.webp',
     hook: 'VayuGen’s Chief Compliance Officer is dead inside a bolted-from-inside First AC coupé—carrying blackmail files and chased by ghosts from a 2004 Bhiwandi fire.',
   },
   {
@@ -41,7 +41,7 @@ export const SEASON_1_CASES: SeasonCaseEntry[] = [
     difficultyStars: 5,
     estTime: '4 – 6 Hrs',
     firstTryRate: 'New Release',
-    coverImg: '/evidence/phone_ledger_scan.jpg',
+    coverImg: '/evidence/thumb/phone_ledger_scan.webp',
     hook: 'Who hides behind code DCP-ARD inside Panaji’s shell registry—and why was your own transfer order rushed overnight?',
   },
   {
@@ -55,7 +55,7 @@ export const SEASON_1_CASES: SeasonCaseEntry[] = [
     difficultyStars: 4,
     estTime: '3 – 4 Hrs',
     firstTryRate: 'Case Friday Drop',
-    coverImg: '/evidence/cctv_e21_csmt.jpg',
+    coverImg: '/evidence/thumb/cctv_e21_csmt.webp',
     hook: 'A container vanished during a cyclonic blackout leaving forged AIS radar pings and a retired customs surveyor.',
   },
   {
@@ -69,7 +69,7 @@ export const SEASON_1_CASES: SeasonCaseEntry[] = [
     difficultyStars: 5,
     estTime: '5+ Hrs',
     firstTryRate: 'Endgame Event',
-    coverImg: '/evidence/polaroid_2004_fire.jpg',
+    coverImg: '/evidence/thumb/polaroid_2004_fire.webp',
     hook: 'Every loose wire from Bhiwandi, Worli, and Mantralaya converges inside the monsoon-flooded railway bore.',
   },
 ];

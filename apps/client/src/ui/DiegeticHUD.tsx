@@ -640,8 +640,8 @@ export function DiegeticHUD() {
 
             <button
               onClick={() => void toggleFullscreen()}
-              title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen Landscape'}
-              className="p-1.5 text-stone-300/85 hover:text-amber-200 transition cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"
+              title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+              className="hidden sm:inline-flex p-1.5 text-stone-300/85 hover:text-amber-200 transition cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"
             >
               {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>

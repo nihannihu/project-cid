@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Search } from 'lucide-react';
 import { monsoonAudio } from '../../engine/audio/monsoonAudio';
 import { useOfficeStore } from '../../store/officeStore';
+import { loadEvidenceImage } from '../../utils/evidenceAssets';
 
 interface MagnifierStationProps {
   e07Found: boolean;
@@ -17,14 +18,14 @@ const HI_H = 1080;
 
 const EXHIBIT_ASSETS = {
   'E-07': {
-    src: '/evidence/e07_karjat_polaroid.jpg',
+    src: '/evidence/e07_karjat_polaroid.webp',
     caption: 'EXHIBIT E-07 · KARJAT PF-2 (20:57 IST) · ARCHIVAL 35MM PRINT',
     target: { x: 705, y: 278, radius: 145 },
     finding:
       'Reflected in Coupé F’s wet corridor window: Dr. Kavita Gokhale (slate-grey saree) carrying a brushed stainless water carafe right beside Deshmukh at 20:57.',
   },
   'E-08': {
-    src: '/evidence/e08_door_lock_macro.jpg',
+    src: '/evidence/e08_door_lock_macro.webp',
     caption: 'EXHIBIT E-08 · COUPÉ F CORRIDOR ESCUTCHEON · MACRO RAW',
     target: { x: 450, y: 270, radius: 115 },
     finding:
@@ -57,9 +58,7 @@ export function MagnifierStation({
     setLensPos({ x: 240, y: 250 });
     setLockedTarget(false);
 
-    const img = new Image();
-    img.src = meta.src;
-    img.onload = () => {
+    void loadEvidenceImage(meta.src).then((img) => {
       if (cancelled) return;
       const hi = document.createElement('canvas');
       hi.width = HI_W;
@@ -68,7 +67,7 @@ export function MagnifierStation({
       ctx.drawImage(img, 0, 0, HI_W, HI_H);
       hiResCanvasRef.current = hi;
       setImageReady(true);
-    };
+    }).catch(() => undefined);
 
     return () => {
       cancelled = true;

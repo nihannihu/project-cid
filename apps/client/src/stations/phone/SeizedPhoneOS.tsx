@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useOfficeStore } from '../../store/officeStore';
 import { monsoonAudio } from '../../engine/audio/monsoonAudio';
+import { EvidenceImage } from '../../ui/EvidenceImage';
 import {
   CAB_UPI_ENTRIES,
   CALL_LOGS,
@@ -159,7 +160,7 @@ export function SeizedPhoneOS() {
           <div className="relative flex-1 flex flex-col justify-between px-4 sm:px-6 py-3 sm:py-5 overflow-y-auto no-scrollbar">
             {/* Moody Blurred Rainy Night Wallpaper */}
             <img
-              src="/evidence/phone_csmt_board.jpg"
+              src="/evidence/thumb/phone_csmt_board.webp"
               alt=""
               className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-md scale-110 brightness-[0.26] saturate-[0.7]"
             />
@@ -253,7 +254,7 @@ export function SeizedPhoneOS() {
           /* ======================== AUTHENTIC PERSONAL HOME SCREEN ======================== */
           <div className="relative flex-1 flex flex-col justify-between p-4 sm:p-5 overflow-y-auto no-scrollbar">
             <img
-              src="/evidence/phone_csmt_board.jpg"
+              src="/evidence/thumb/phone_csmt_board.webp"
               alt=""
               className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-lg scale-110 brightness-[0.22] saturate-[0.65]"
             />
@@ -486,8 +487,9 @@ export function SeizedPhoneOS() {
                         onClick={() => openPhoto(ph)}
                         className="group relative aspect-[4/3] rounded-xl overflow-hidden bg-black border border-white/10 text-left cursor-pointer"
                       >
-                        <img
-                          src={ph.imageSrc}
+                        <EvidenceImage
+                          wrapperClassName="w-full h-full"
+                          src={ph.imageSrc.replace('/evidence/', '/evidence/thumb/')}
                           alt={ph.title}
                           className={`w-full h-full object-cover group-hover:scale-105 transition ${
                             ph.cropClass || ''
@@ -507,10 +509,12 @@ export function SeizedPhoneOS() {
               {activeApp === 'photos' && selectedPhoto && (
                 <div className="space-y-3">
                   <div className="rounded-xl overflow-hidden bg-black border border-white/10">
-                    <img
+                    <EvidenceImage
+                      priority
+                      wrapperClassName="w-full aspect-[4/3]"
                       src={selectedPhoto.imageSrc}
                       alt={selectedPhoto.title}
-                      className={`w-full aspect-[4/3] object-cover ${selectedPhoto.cropClass || ''}`}
+                      className={`w-full h-full object-cover ${selectedPhoto.cropClass || ''}`}
                     />
                   </div>
                   <div className="text-xs text-stone-300 px-1">{selectedPhoto.caption}</div>

@@ -1,5 +1,3 @@
-import { useEffect } from 'react';
-
 interface FullscreenDoc extends Document {
   webkitFullscreenElement?: Element | null;
   webkitExitFullscreen?: () => Promise<void>;
@@ -20,40 +18,10 @@ export function isMobileViewport(): boolean {
   return window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 920;
 }
 
-export async function requestFullscreenLandscape(): Promise<boolean> {
-  if (typeof document === 'undefined') return false;
-  const el = document.documentElement as FullscreenEl;
-  let entered = false;
-  try {
-    if (!isFullscreenActive()) {
-      if (el.requestFullscreen) {
-        await el.requestFullscreen();
-        entered = true;
-      } else if (el.webkitRequestFullscreen) {
-        await el.webkitRequestFullscreen();
-        entered = true;
-      }
-    } else {
-      entered = true;
-    }
-  } catch {
-    // Graceful fallback if browser requires direct gesture or disallows fullscreen
-  }
-
-  try {
-    const orientation = (
-      window.screen as unknown as { orientation?: { lock?: (mode: string) => Promise<void> } }
-    ).orientation;
-    if (orientation?.lock) {
-      await orientation.lock('landscape');
-    }
-  } catch {
-    // Desktop / iOS Safari browsers silently ignore orientation lock
-  }
-
-  return entered;
-}
-
+/**
+ * Optional desktop browser fullscreen toggle without altering screen orientation.
+ * Mobile devices run natively in portrait by default.
+ */
 export async function toggleFullscreen(): Promise<boolean> {
   if (typeof document === 'undefined') return false;
   const doc = document as FullscreenDoc;
@@ -69,28 +37,19 @@ export async function toggleFullscreen(): Promise<boolean> {
       return isFullscreenActive();
     }
   }
-  return requestFullscreenLandscape();
-}
 
-/**
- * Silent auto-fullscreen controller for mobile players (zero nag/permission popup):
- * triggers browser Fullscreen + Landscape orientation seamlessly on the player's first tap.
- */
-export function MobileOrientationGate() {
-  useEffect(() => {
-    if (!isMobileViewport()) return;
-
-    const onFirstTap = () => {
-      if (!isFullscreenActive() && isMobileViewport()) {
-        void requestFullscreenLandscape();
-      }
-    };
-
-    window.addEventListener('pointerdown', onFirstTap, { passive: true, once: true });
-    return () => {
-      window.removeEventListener('pointerdown', onFirstTap);
-    };
-  }, []);
-
-  return null;
+  const el = document.documentElement as FullscreenEl;
+  try {
+    if (el.requestFullscreen) {
+      await el.requestFullscreen();
+      return true;
+    }
+    if (el.webkitRequestFullscreen) {
+      await el.webkitRequestFullscreen();
+      return true;
+    }
+  } catch {
+    // Browser blocked fullscreen request
+  }
+  return false;
 }

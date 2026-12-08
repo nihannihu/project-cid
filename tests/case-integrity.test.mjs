@@ -4,16 +4,16 @@ import assert from 'node:assert/strict';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
-const REQUIRED_EVIDENCE = [
-  'cctv_e21_csmt.jpg',
-  'cctv_e23_pantry.jpg',
-  'e07_karjat_polaroid.jpg',
-  'e08_door_lock_macro.jpg',
-  'e09_uv_tray_ambient.jpg',
-  'e13_monkey_hill_night.jpg',
-  'phone_csmt_board.jpg',
-  'phone_ledger_scan.jpg',
-  'polaroid_2004_fire.jpg',
+const REQUIRED_KEYS = [
+  'cctv_e21_csmt',
+  'cctv_e23_pantry',
+  'e07_karjat_polaroid',
+  'e08_door_lock_macro',
+  'e09_uv_tray_ambient',
+  'e13_monkey_hill_night',
+  'phone_csmt_board',
+  'phone_ledger_scan',
+  'polaroid_2004_fire',
 ];
 
 function stripJsonComments(text) {
@@ -26,38 +26,71 @@ function readJsonc(relPath) {
   return JSON.parse(stripJsonComments(fs.readFileSync(full, 'utf8')));
 }
 
-function verifyJpeg(filePath) {
-  assert.ok(fs.existsSync(filePath), `Missing image asset: ${filePath}`);
+function verifyWebp(filePath, maxBytes) {
+  assert.ok(fs.existsSync(filePath), `Missing WebP asset: ${filePath}`);
   const stat = fs.statSync(filePath);
-  assert.ok(stat.size > 10_000, `Evidence image suspiciously small (${stat.size} bytes): ${filePath}`);
+  assert.ok(stat.size > 1_000, `WebP asset suspiciously small (${stat.size} bytes): ${filePath}`);
+  assert.ok(stat.size < maxBytes, `WebP asset exceeds budget (${stat.size} >= ${maxBytes}): ${filePath}`);
+
   const fd = fs.openSync(filePath, 'r');
   try {
-    const header = Buffer.alloc(2);
-    fs.readSync(fd, header, 0, 2, 0);
-    assert.equal(header[0], 0xff, `Invalid JPEG SOI byte 0 in ${filePath}`);
-    assert.equal(header[1], 0xd8, `Invalid JPEG SOI byte 1 in ${filePath}`);
+    const header = Buffer.alloc(12);
+    fs.readSync(fd, header, 0, 12, 0);
+    assert.equal(header.subarray(0, 4).toString('ascii'), 'RIFF', `Invalid RIFF header in ${filePath}`);
+    assert.equal(header.subarray(8, 12).toString('ascii'), 'WEBP', `Invalid WEBP signature in ${filePath}`);
   } finally {
     fs.closeSync(fd);
   }
+  return stat.size;
 }
 
-// 1. Verify source evidence images + manifest
+// 1. Verify tiered WebP evidence assets & portrait-first manifest in public/
 const publicDir = path.join(ROOT, 'apps', 'client', 'public');
-assert.ok(fs.existsSync(path.join(publicDir, 'manifest.webmanifest')), 'Missing public/manifest.webmanifest');
-for (const file of REQUIRED_EVIDENCE) {
-  verifyJpeg(path.join(publicDir, 'evidence', file));
-}
-console.log(`[INTEGRITY] Verified ${REQUIRED_EVIDENCE.length} photorealistic evidence JPEGs + manifest in public/`);
+const manifestPath = path.join(publicDir, 'manifest.webmanifest');
+assert.ok(fs.existsSync(manifestPath), 'Missing public/manifest.webmanifest');
+const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+assert.equal(manifest.orientation, 'portrait', 'manifest.webmanifest orientation must be portrait');
 
-// 2. Verify compiled client dist bundle & ensure no hardcoded dev hosts leaked
+let combinedPublicBytes = 0;
+for (const key of REQUIRED_KEYS) {
+  combinedPublicBytes += verifyWebp(path.join(publicDir, 'evidence', `${key}.webp`), 200 * 1024);
+  combinedPublicBytes += verifyWebp(path.join(publicDir, 'evidence', 'thumb', `${key}.webp`), 45 * 1024);
+}
+assert.ok(
+  combinedPublicBytes < 1_500_000,
+  `Combined full + thumb WebP budget exceeded (${combinedPublicBytes} bytes >= 1.5MB)`,
+);
+console.log(
+  `[INTEGRITY] Verified 18 tiered WebP files (${Math.round(combinedPublicBytes / 1024)} KB total) + portrait manifest`,
+);
+
+// 2. Verify client source has no legacy evidence JPG links or forced landscape locks
+const srcDir = path.join(ROOT, 'apps', 'client', 'src');
+function walkSource(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkSource(p);
+    } else if (/\.(ts|tsx)$/.test(entry.name)) {
+      const code = fs.readFileSync(p, 'utf8');
+      assert.ok(!/\/evidence\/[^'"`]+\.jpg/.test(code), `Legacy .jpg evidence path found in ${p}`);
+      assert.ok(!code.includes("orientation.lock('landscape')"), `Forbidden landscape lock found in ${p}`);
+    }
+  }
+}
+walkSource(srcDir);
+console.log('[INTEGRITY] Confirmed zero legacy .jpg evidence paths and zero landscape orientation locks');
+
+// 3. Verify compiled client dist bundle & ensure no hardcoded dev hosts leaked
 const distDir = path.join(ROOT, 'apps', 'client', 'dist');
 const distHtmlPath = path.join(distDir, 'index.html');
 assert.ok(fs.existsSync(distHtmlPath), 'Missing apps/client/dist/index.html — run client build first');
 const distHtml = fs.readFileSync(distHtmlPath, 'utf8');
 assert.match(distHtml, /<div id="root"><\/div>/, 'Built index.html missing #root mount');
 
-for (const file of REQUIRED_EVIDENCE) {
-  verifyJpeg(path.join(distDir, 'evidence', file));
+for (const key of REQUIRED_KEYS) {
+  verifyWebp(path.join(distDir, 'evidence', `${key}.webp`), 200 * 1024);
+  verifyWebp(path.join(distDir, 'evidence', 'thumb', `${key}.webp`), 45 * 1024);
 }
 
 const distAssetsDir = path.join(distDir, 'assets');
@@ -71,9 +104,9 @@ for (const bundle of jsBundles) {
     `Built client bundle ${bundle} contains hardcoded localhost/127.0.0.1:8080 URL`,
   );
 }
-console.log(`[INTEGRITY] Verified apps/client/dist (${jsBundles.length} JS bundles, ${REQUIRED_EVIDENCE.length} copied evidence files)`);
+console.log(`[INTEGRITY] Verified apps/client/dist (${jsBundles.length} JS bundles, 18 WebP assets)`);
 
-// 3. Verify Cloudflare 3-Worker wrangler.jsonc topology, observability & bindings
+// 4. Verify Cloudflare 3-Worker wrangler.jsonc topology, observability & bindings
 const gw = readJsonc('apps/cloudflare/gateway/wrangler.jsonc');
 const wr = readJsonc('apps/cloudflare/warroom/wrangler.jsonc');
 const lb = readJsonc('apps/cloudflare/leaderboard/wrangler.jsonc');

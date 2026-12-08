@@ -208,7 +208,7 @@ export const GALLERY_PHOTOS: PhonePhoto[] = [
     title: 'CSMT Concourse · PF-14',
     caption: 'Mumbai CSMT Departure Board before 11301-S boarding',
     deleted: false,
-    imageSrc: '/evidence/phone_csmt_board.jpg',
+    imageSrc: '/evidence/phone_csmt_board.webp',
     exif: {
       camera: 'OnePhone Pro 15 · 24mm f/1.8 · ISO 800',
       timestamp: '14 Jul 2026 · 18:49:11 IST',
@@ -224,7 +224,7 @@ export const GALLERY_PHOTOS: PhonePhoto[] = [
     caption: 'Batch VG-04-BWD CardioVex anomaly table · Deleted 19:09 IST',
     deleted: true,
     daysLeft: 29,
-    imageSrc: '/evidence/phone_ledger_scan.jpg',
+    imageSrc: '/evidence/phone_ledger_scan.webp',
     exif: {
       camera: 'OnePhone Pro 15 · 26mm f/1.8 · ISO 400',
       timestamp: '14 Jul 2026 · 16:42:08 IST',
@@ -240,7 +240,7 @@ export const GALLERY_PHOTOS: PhonePhoto[] = [
     caption: 'Close-up margin notes crossing out subject AB109 · Deleted 19:09 IST',
     deleted: true,
     daysLeft: 29,
-    imageSrc: '/evidence/phone_ledger_scan.jpg',
+    imageSrc: '/evidence/phone_ledger_scan.webp',
     cropClass: 'object-[76%_38%] scale-[1.85]',
     exif: {
       camera: 'OnePhone Pro 15 · 26mm f/1.8 · ISO 400',

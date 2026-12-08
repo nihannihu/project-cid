@@ -10,14 +10,14 @@ An interactive **3D Noir Detective Investigation & Live Co-Op Mystery Game** bui
 ## Gameplay Highlights
 
 - **3D Rain-Swept Detective Desk:** Interactive Three.js / React Three Fiber workspace with Case File inspection, Case Journal, 3D Evidence Corkboard, Bureau Terminal, Encrypted Phone, and Monsoon Rain Window.
-- **Forensics Lab & Digital Forensics:** Examine 9 high-resolution photorealistic evidence photographs (`apps/client/public/evidence/`), run 365 nm UV luminance scans, inspect railway T-Key lock micro-tooling, analyze WAG-9 horn spectrogram timestamps, and cross-reference clinical trial ledgers.
+- **Forensics Lab & Digital Forensics:** Examine 9 high-resolution photorealistic evidence photographs (`apps/client/public/evidence/` delivered via a tiered WebP + 24px LQIP blur-up + idle RAM preloader pipeline), run 365 nm UV luminance scans, inspect railway T-Key lock micro-tooling, analyze WAG-9 horn spectrogram timestamps, and cross-reference clinical trial ledgers.
 - **Interrogation Room 02:** Multi-suspect questioning with evidence-backed pressure mechanics, contradiction triggers, and live crack states shared across co-op partners.
 - **BNSS § 193 Mock Trial (Sessions Court No. 4):** Draft and prosecute a 3-Count Charge Sheet verified server-side against the forensic truth graph before earning S / A / B commendation grades.
 - **Dual Difficulty Modes:**
   - **Inspector Mode:** Guided forensic signposts and forgiving credibility recovery.
   - **Hardcore Mode:** Zero hand-holding, tight credibility limits, and unforgiving Magistrate rejections.
 - **Live 2–4 Player Squad War Room:** Create a Squad Code (`SCB-XXXX`), share a one-click invite link (`/?squad=SCB-XXXX`), and synchronize discovered clues, pinned corkboard cards/strings, cracked suspects, officer station presence, and encrypted Squad Comms in real time.
-- **Auto-Fullscreen Landscape Mobile Experience:** Purpose-built responsive touch controls and automatic landscape fullscreen handling on mobile devices.
+- **Portrait-First Mobile Experience:** Built vertically-native (`orientation: portrait`) with responsive one-hand mobile layouts across Lobby, 3D Desk (`CameraRig` portrait framing), Forensics, Interrogation, Corkboard, and Prosecution Trial — with zero forced landscape locks or fullscreen nag popups.
 - **Persistent Global & Bureau Leaderboard:** Real server-backed rankings scored on first-try mastery, credibility percentage, resources saved, and completion time.
 
 ---
@@ -51,7 +51,7 @@ Every push or pull request to `main` must pass all **6 automated quality gates**
 | Gate | Job Name | Enforced Checks |
 | :--- | :--- | :--- |
 | **Gate 1** | `Gate 1: Security, Syntax & Hygiene` | Scans repository for leaked tokens/keys/committed `.env` files, checks `server.mjs` syntax, validates JSON manifests. |
-| **Gate 2** | `Gate 2: Client TypeScript, Build & Asset Integrity` | Runs `tsc -b && vite build`, validates all 9 JPEG magic bytes & `manifest.webmanifest`, verifies zero hardcoded `localhost:8080` URLs in production bundles. |
+| **Gate 2** | `Gate 2: Client TypeScript, Build & Asset Integrity` | Runs `tsc -b && vite build`, validates all 18 tiered WebP files & `<1.5 MB` payload budget, verifies portrait manifest & zero landscape locks, checks zero hardcoded `localhost:8080` URLs in production bundles. |
 | **Gate 3** | `Gate 3: Cloudflare Workers Types, Strict TS & Dry-Run` | Runs `wrangler types`, strict `tsc --noEmit`, and `wrangler deploy --dry-run` for `warroom`, `leaderboard`, and `gateway`. |
 | **Gate 4** | `Gate 4: E2E Realtime Server & Charge Sheet` | Boots live Node 22 server, exercises SPA delivery, leaderboard validation/submission, BNSS § 193 negative & positive verdicts, and 2-player WebSocket broadcasts. |
 | **Gate 5** | `Gate 5: E2E Cloudflare 3-Worker Cluster (DO + D1)` | Boots all 3 Workers together via Wrangler Miniflare (`Service Bindings` + `D1` + `Durable Objects`), verifying API health, cache invalidation, Charge Sheet endpoint, and 2-player WebSocket room sync. |

@@ -201,6 +201,19 @@ export default {
     }
 
     // 5. Built Vite SPA & Photorealistic Evidence Assets via Workers Static Assets
-    return env.ASSETS.fetch(request);
+    const assetRes = await env.ASSETS.fetch(request);
+    if (
+      assetRes.ok &&
+      (pathname.startsWith('/evidence/') || pathname.startsWith('/assets/'))
+    ) {
+      const headers = new Headers(assetRes.headers);
+      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+      return new Response(assetRes.body, {
+        status: assetRes.status,
+        statusText: assetRes.statusText,
+        headers,
+      });
+    }
+    return assetRes;
   },
 };
