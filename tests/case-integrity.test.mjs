@@ -106,6 +106,26 @@ for (const bundle of jsBundles) {
 }
 console.log(`[INTEGRITY] Verified apps/client/dist (${jsBundles.length} JS bundles, 18 WebP assets)`);
 
+// 3b. Verify compiled Rust/WASM Forensics module in public/ and dist/
+function verifyWasm(filePath) {
+  assert.ok(fs.existsSync(filePath), `Missing WASM module: ${filePath}`);
+  const stat = fs.statSync(filePath);
+  assert.ok(stat.size > 512, `WASM module suspiciously small (${stat.size} bytes): ${filePath}`);
+  assert.ok(stat.size < 64 * 1024, `WASM module exceeds 64 KB budget (${stat.size} bytes): ${filePath}`);
+  const fd = fs.openSync(filePath, 'r');
+  try {
+    const hdr = Buffer.alloc(4);
+    fs.readSync(fd, hdr, 0, 4, 0);
+    assert.equal(hdr.toString('ascii'), '\0asm', `Invalid WASM magic header in ${filePath}`);
+  } finally {
+    fs.closeSync(fd);
+  }
+  return stat.size;
+}
+const publicWasmSize = verifyWasm(path.join(publicDir, 'wasm', 'cid_forensics_wasm.wasm'));
+verifyWasm(path.join(distDir, 'wasm', 'cid_forensics_wasm.wasm'));
+console.log(`[INTEGRITY] Verified Rust/WASM module in public/ and dist/ (${(publicWasmSize / 1024).toFixed(2)} KB)`);
+
 // 4. Verify Cloudflare 3-Worker wrangler.jsonc topology, observability & bindings
 const gw = readJsonc('apps/cloudflare/gateway/wrangler.jsonc');
 const wr = readJsonc('apps/cloudflare/warroom/wrangler.jsonc');

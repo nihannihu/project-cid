@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, RotateCcw, Sliders } from 'lucide-react';
 import { monsoonAudio } from '../../engine/audio/monsoonAudio';
 import { loadEvidenceImage } from '../../utils/evidenceAssets';
+import {
+  createDarkroomProcessor,
+  crushNegativeWithWasm,
+  type DarkroomWasmProcessor,
+} from '../../engine/wasm/forensicsWasm';
 
 interface DarkroomStationProps {
   isFound: boolean;
@@ -17,17 +22,22 @@ export function DarkroomStation({ isFound, onDiscover }: DarkroomStationProps) {
   const [contrast, setContrast] = useState(isFound ? 1.3 : 1.0);
   const [denoise, setDenoise] = useState(isFound ? 70 : 15);
   const [sourceLoaded, setSourceLoaded] = useState(false);
+  const [engineMode, setEngineMode] = useState<'RUST·WASM' | 'JS·LUT'>('JS·LUT');
 
   const outputCanvasRef = useRef<HTMLCanvasElement>(null);
   const histCanvasRef = useRef<HTMLCanvasElement>(null);
   const rawBufferRef = useRef<Uint8ClampedArray | null>(null);
+  const wasmProcRef = useRef<DarkroomWasmProcessor | null>(null);
+  const outImgRef = useRef<ImageData | null>(null);
+  const histBinsRef = useRef<Uint32Array>(new Uint32Array(64));
+  const lutRef = useRef<Uint8Array>(new Uint8Array(256));
 
   const inSweetSpot = exposure >= 2.2 && gamma >= 1.4 && contrast >= 1.1;
 
-  // Load real Monkey Hill Night Surveillance photo and crush to -3.6 EV underexposed raw negative buffer
+  // Load Monkey Hill Night Surveillance photo, crush via Rust/WASM, and pin persistent WASM frame buffers
   useEffect(() => {
     let cancelled = false;
-    void loadEvidenceImage('/evidence/e13_monkey_hill_night.webp').then((img) => {
+    void loadEvidenceImage('/evidence/e13_monkey_hill_night.webp').then(async (img) => {
       if (cancelled) return;
       const off = document.createElement('canvas');
       off.width = IMG_W;
@@ -36,54 +46,90 @@ export function DarkroomStation({ isFound, onDiscover }: DarkroomStationProps) {
       ctx.drawImage(img, 0, 0, IMG_W, IMG_H);
 
       const srcData = ctx.getImageData(0, 0, IMG_W, IMG_H).data;
-      const raw = new Uint8ClampedArray(srcData.length);
+      let raw = await crushNegativeWithWasm(srcData);
+      if (cancelled) return;
 
-      for (let i = 0; i < srcData.length; i += 4) {
-        raw[i] = Math.round(srcData[i] * 0.085);
-        raw[i + 1] = Math.round(srcData[i + 1] * 0.072);
-        raw[i + 2] = Math.round(srcData[i + 2] * 0.075);
-        raw[i + 3] = 255;
+      if (!raw) {
+        raw = new Uint8ClampedArray(srcData.length);
+        for (let i = 0; i < srcData.length; i += 4) {
+          raw[i] = Math.round(srcData[i] * 0.085);
+          raw[i + 1] = Math.round(srcData[i + 1] * 0.072);
+          raw[i + 2] = Math.round(srcData[i + 2] * 0.075);
+          raw[i + 3] = 255;
+        }
       }
 
+      const proc = await createDarkroomProcessor(IMG_W, IMG_H, raw);
+      if (cancelled) {
+        proc?.dispose();
+        return;
+      }
+
+      wasmProcRef.current?.dispose();
+      wasmProcRef.current = proc;
       rawBufferRef.current = raw;
+      setEngineMode(proc ? 'RUST·WASM' : 'JS·LUT');
       setSourceLoaded(true);
     }).catch(() => undefined);
 
     return () => {
       cancelled = true;
+      wasmProcRef.current?.dispose();
+      wasmProcRef.current = null;
     };
   }, []);
 
-  // Real-time pixel exposure/gamma/contrast/denoise enlarger processing + live Luminance Histogram
+  // Zero-alloc real-time pixel exposure/gamma/contrast/denoise enlarger processing + histogram
   useEffect(() => {
     const raw = rawBufferRef.current;
     const outCanvas = outputCanvasRef.current;
     if (!raw || !outCanvas || !sourceLoaded) return;
 
     const ctx = outCanvas.getContext('2d')!;
-    const outImg = ctx.createImageData(IMG_W, IMG_H);
+    if (!outImgRef.current) {
+      outImgRef.current = ctx.createImageData(IMG_W, IMG_H);
+    }
+    const outImg = outImgRef.current;
     const dst = outImg.data;
-    const expMul = Math.pow(2, exposure);
-    const invGamma = 1 / Math.max(0.4, gamma);
-    const grainAmp = (1 - denoise / 100) * 16;
-    const hist = new Uint32Array(64);
+    const hist = histBinsRef.current;
 
-    for (let i = 0; i < raw.length; i += 4) {
-      const n = grainAmp > 0.5 ? (Math.random() - 0.5) * grainAmp : 0;
+    const usedWasm = wasmProcRef.current?.process(
+      exposure,
+      gamma,
+      contrast,
+      denoise,
+      dst,
+      hist,
+    );
 
-      for (let c = 0; c < 3; c++) {
-        let v = raw[i + c] / 255;
-        v = v * expMul;
+    if (!usedWasm) {
+      hist.fill(0);
+      const expMul = Math.pow(2, exposure);
+      const invGamma = 1 / Math.max(0.4, gamma);
+      const lut = lutRef.current;
+      for (let val = 0; val < 256; val++) {
+        let v = (val / 255) * expMul;
         v = v / (1 + v * 0.42);
         v = Math.pow(Math.max(0, v), invGamma);
         v = Math.max(0, Math.min(1, (v - 0.34) * contrast + 0.34));
-        dst[i + c] = Math.max(0, Math.min(255, Math.round(v * 255 + n)));
+        lut[val] = Math.max(0, Math.min(255, Math.round(v * 255)));
       }
-      dst[i + 3] = 255;
 
-      const lum = (dst[i] * 0.299 + dst[i + 1] * 0.587 + dst[i + 2] * 0.114) / 255;
-      const bin = Math.min(63, Math.floor(lum * 63));
-      hist[bin] += 1;
+      const grainAmp = Math.max(0, 1 - denoise / 100) * 16;
+      const useGrain = grainAmp > 0.5;
+      for (let i = 0; i < raw.length; i += 4) {
+        const n = useGrain ? Math.round((Math.random() - 0.5) * grainAmp) : 0;
+        const r = Math.max(0, Math.min(255, lut[raw[i]] + n));
+        const g = Math.max(0, Math.min(255, lut[raw[i + 1]] + n));
+        const b = Math.max(0, Math.min(255, lut[raw[i + 2]] + n));
+        dst[i] = r;
+        dst[i + 1] = g;
+        dst[i + 2] = b;
+        dst[i + 3] = 255;
+
+        const bin = Math.min(63, Math.floor(((r * 299 + g * 587 + b * 114) * 63) / 255000));
+        hist[bin] += 1;
+      }
     }
 
     ctx.putImageData(outImg, 0, 0);
@@ -138,6 +184,9 @@ export function DarkroomStation({ isFound, onDiscover }: DarkroomStationProps) {
             <span className="font-mono-noir text-[11px] tracking-[0.18em] uppercase text-red-300 flex items-center gap-1.5">
               <Sliders className="w-3.5 h-3.5" />
               <span>Optical Enlarger</span>
+              <span className="px-1 py-0.5 rounded bg-red-950/90 border border-red-800/70 text-[8.5px] tracking-normal text-red-200/90">
+                {engineMode}
+              </span>
             </span>
             <button
               onClick={() => {

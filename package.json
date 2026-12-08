@@ -10,10 +10,12 @@
     "cf:dev": "npm --prefix apps/cloudflare run dev:all",
     "cf:types": "npm --prefix apps/cloudflare run types:all",
     "cf:deploy": "npm --prefix apps/client run build && npm --prefix apps/cloudflare run deploy:warroom && npm --prefix apps/cloudflare run deploy:leaderboard && npm --prefix apps/cloudflare run deploy:gateway",
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "test:wasm": "node tests/wasm-forensics.test.mjs",
     "test:hygiene": "node tests/security-hygiene.test.mjs",
     "test:integrity": "node tests/case-integrity.test.mjs",
     "test:realtime": "node tests/realtime-server.e2e.test.mjs",
     "test:cloudflare": "node tests/cloudflare-cluster.e2e.test.mjs",
-    "test:ci": "npm run test:hygiene && npm run build:client && npm run test:integrity && npm run test:realtime && npm run test:cloudflare"
+    "test:ci": "npm run test:hygiene && npm run build:wasm && npm run test:wasm && npm run build:client && npm run test:integrity && npm run test:realtime && npm run test:cloudflare"
   }
 }

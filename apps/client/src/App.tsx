@@ -14,10 +14,12 @@ import { ProsecutionWorkbench } from './stations/prosecution/ProsecutionWorkbenc
 import { CaseJournalModal } from './ui/CaseJournalModal';
 import { WarRoomSyncBridge } from './network/WarRoomSyncBridge';
 import { preloadEvidenceAssets } from './utils/evidenceAssets';
+import { warmForensicsWasm } from './engine/wasm/forensicsWasm';
 
 export function App() {
   useEffect(() => {
     preloadEvidenceAssets();
+    warmForensicsWasm();
   }, []);
 
   return (

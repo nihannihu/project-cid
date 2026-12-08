@@ -204,7 +204,7 @@ export default {
     const assetRes = await env.ASSETS.fetch(request);
     if (
       assetRes.ok &&
-      (pathname.startsWith('/evidence/') || pathname.startsWith('/assets/'))
+      (pathname.startsWith('/evidence/') || pathname.startsWith('/assets/') || pathname.startsWith('/wasm/'))
     ) {
       const headers = new Headers(assetRes.headers);
       headers.set('Cache-Control', 'public, max-age=31536000, immutable');

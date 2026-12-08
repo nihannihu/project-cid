@@ -36,7 +36,8 @@ flowchart LR
 
 | Service | Location | Responsibility |
 | :--- | :--- | :--- |
-| **`apps/client`** | React 19 + Vite + Three.js | Interactive 3D investigation desk, forensics, interrogation, corkboard, trial UI, Squad War Room & mobile landscape shell. |
+| **`apps/client`** | React 19 + Vite + Three.js | Interactive 3D investigation desk, forensics, interrogation, corkboard, trial UI, Squad War Room & portrait-first mobile shell. |
+| **`packages/cid-forensics-wasm`** | Rust (`wasm32-unknown-unknown`) | Zero-dependency ~29 KB WASM compute engine powering Darkroom 256-entry LUT + xorshift grain + histogram, off-thread Audio Lab stereo PCM synthesis, fingerprint scoring, and FNV-1a parity. |
 | **`apps/cloudflare/gateway`** | `cid-gateway` Worker | Serves `apps/client/dist` via `ASSETS`, validates Charge Sheets (`/api/cases/0418/verify-chargesheet`), and proxies `/api/squads/*`, `/ws/warroom/*`, and `/api/leaderboard*` via Service Bindings. |
 | **`apps/cloudflare/warroom`** | `cid-warroom-worker` | Runs `WarRoomDurableObject` (per-room SQLite persistence + WebSocket Hibernation) for isolated 2–4 officer rooms. |
 | **`apps/cloudflare/leaderboard`** | `cid-leaderboard-worker` | Manages persistent D1 leaderboard entries with 15s `caches.default` caching and automatic write invalidation. |
@@ -44,19 +45,20 @@ flowchart LR
 
 ---
 
-## 6-Gate Zero-Breakage CI/CD Pipeline
+## 7-Gate Zero-Breakage CI/CD Pipeline
 
-Every push or pull request to `main` must pass all **6 automated quality gates** plus **`CI Final Gate`** before **`CD Cloudflare Edge Deploy`** is allowed to run:
+Every push or pull request to `main` must pass all **7 automated quality gates** plus **`CI Final Gate`** before **`CD Cloudflare Edge Deploy`** is allowed to run:
 
 | Gate | Job Name | Enforced Checks |
 | :--- | :--- | :--- |
 | **Gate 1** | `Gate 1: Security, Syntax & Hygiene` | Scans repository for leaked tokens/keys/committed `.env` files, checks `server.mjs` syntax, validates JSON manifests. |
-| **Gate 2** | `Gate 2: Client TypeScript, Build & Asset Integrity` | Runs `tsc -b && vite build`, validates all 18 tiered WebP files & `<1.5 MB` payload budget, verifies portrait manifest & zero landscape locks, checks zero hardcoded `localhost:8080` URLs in production bundles. |
+| **Gate 2** | `Gate 2: Client TypeScript, Build & Asset Integrity` | Runs `tsc -b && vite build`, validates all 18 tiered WebP files & `<1.5 MB` payload budget, verifies WASM binary (`<64 KB`), portrait manifest & zero landscape locks, checks zero hardcoded `localhost:8080` URLs in production bundles. |
 | **Gate 3** | `Gate 3: Cloudflare Workers Types, Strict TS & Dry-Run` | Runs `wrangler types`, strict `tsc --noEmit`, and `wrangler deploy --dry-run` for `warroom`, `leaderboard`, and `gateway`. |
 | **Gate 4** | `Gate 4: E2E Realtime Server & Charge Sheet` | Boots live Node 22 server, exercises SPA delivery, leaderboard validation/submission, BNSS § 193 negative & positive verdicts, and 2-player WebSocket broadcasts. |
 | **Gate 5** | `Gate 5: E2E Cloudflare 3-Worker Cluster (DO + D1)` | Boots all 3 Workers together via Wrangler Miniflare (`Service Bindings` + `D1` + `Durable Objects`), verifying API health, cache invalidation, Charge Sheet endpoint, and 2-player WebSocket room sync. |
 | **Gate 6** | `Gate 6: Production Docker Image Build` | Runs `docker build -t project-cid:ci .` to ensure clean containerized production builds. |
-| **Final Gate** | `CI Final Gate` | Aggregates all 6 gates; fails immediately and blocks merge/CD if any single gate fails. |
+| **Gate 7** | `Gate 7: Rust Forensics Engine & WASM Build` | Installs `wasm32-unknown-unknown`, runs `cargo test`, builds release `.wasm`, and benchmarks Darkroom/Audio DSP/FNV-1a exports in Node. |
+| **Final Gate** | `CI Final Gate` | Aggregates all 7 gates; fails immediately and blocks merge/CD if any single gate fails. |
 
 ---
 
@@ -86,6 +88,8 @@ Or run individual gates:
 
 ```powershell
 npm run test:hygiene
+npm run build:wasm
+npm run test:wasm
 npm run build:client
 npm run test:integrity
 npm run test:realtime

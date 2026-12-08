@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AudioWaveform, CheckCircle2, Pause, Play, RotateCcw, ShieldCheck } from 'lucide-react';
-import { AudioForensicsDSP, MEMO_DURATION_SEC } from '../../engine/audio/audioForensicsDSP';
+import {
+  AudioForensicsDSP,
+  type AudioSynthEngine,
+  MEMO_DURATION_SEC,
+} from '../../engine/audio/audioForensicsDSP';
 import { monsoonAudio } from '../../engine/audio/monsoonAudio';
 
 interface AudioLabStationProps {
@@ -17,10 +21,12 @@ export function AudioLabStation({ isFound, onDiscover }: AudioLabStationProps) {
   const [highpassHz, setHighpassHz] = useState(isFound ? 380 : 40);
   const [lowpassHz, setLowpassHz] = useState(isFound ? 2600 : 9500);
   const [notchEnabled, setNotchEnabled] = useState(isFound);
+  const [engineLabel, setEngineLabel] = useState<AudioSynthEngine>('JS·DSP');
 
   const dspRef = useRef<AudioForensicsDSP | null>(null);
   const specCanvasRef = useRef<HTMLCanvasElement>(null);
   const rafRef = useRef<number | null>(null);
+  const lastUiProgressMsRef = useRef<number>(0);
   const freqBinsRef = useRef<Uint8Array<ArrayBuffer>>(new Uint8Array(new ArrayBuffer(512)));
 
   const snr = useMemo(
@@ -28,12 +34,17 @@ export function AudioLabStation({ isFound, onDiscover }: AudioLabStationProps) {
     [highpassHz, lowpassHz, notchEnabled]
   );
 
-  // Initialize & dispose Web Audio DSP instance cleanly
+  // Initialize & dispose Web Audio DSP instance + prewarm off-thread Rust/WASM synth cleanly
   useEffect(() => {
+    let active = true;
     const dsp = new AudioForensicsDSP();
     dspRef.current = dsp;
     dsp.setFilters({ highpassHz, lowpassHz, notchEnabled });
+    void dsp.prewarm().then((label) => {
+      if (active) setEngineLabel(label);
+    });
     return () => {
+      active = false;
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       dsp.dispose();
       dspRef.current = null;
@@ -45,15 +56,18 @@ export function AudioLabStation({ isFound, onDiscover }: AudioLabStationProps) {
     dspRef.current?.setFilters({ highpassHz, lowpassHz, notchEnabled });
   }, [highpassHz, lowpassHz, notchEnabled]);
 
-  // 60 FPS FFT Spectrogram + Shaded Filter Cut Zones
+  // 60 FPS FFT Spectrogram + throttled (~10 Hz) timeline state sync to eliminate 60Hz React re-renders
   useEffect(() => {
-    const renderLoop = () => {
+    const renderLoop = (nowMs: number) => {
       const canvas = specCanvasRef.current;
       const dsp = dspRef.current;
       if (canvas && dsp) {
         const ctx = canvas.getContext('2d')!;
         const p = dsp.getProgress();
-        setProgress(p);
+        if (nowMs - lastUiProgressMsRef.current >= 95) {
+          lastUiProgressMsRef.current = nowMs;
+          setProgress(p);
+        }
 
         const active = dsp.getFrequencyData(freqBinsRef.current);
         drawSpectrum(ctx, freqBinsRef.current, active, highpassHz, lowpassHz, notchEnabled, p);
@@ -74,6 +88,7 @@ export function AudioLabStation({ isFound, onDiscover }: AudioLabStationProps) {
       setPlaying(false);
     } else {
       await dsp.play();
+      setEngineLabel(dsp.getEngineLabel());
       setPlaying(true);
     }
   };
@@ -93,6 +108,9 @@ export function AudioLabStation({ isFound, onDiscover }: AudioLabStationProps) {
             <div className="flex items-center gap-2 font-mono-noir text-[10px] text-cyan-300 uppercase tracking-wider">
               <AudioWaveform className="w-3.5 h-3.5 text-cyan-400" />
               <span>VoiceMemo_44.wav · FFT Analyzer</span>
+              <span className="px-1 py-0.5 rounded bg-cyan-950/90 border border-cyan-800/70 text-[8.5px] tracking-normal text-cyan-200/90">
+                {engineLabel}
+              </span>
             </div>
             <div className="font-mono-noir text-[10px] tracking-wider uppercase">
               <span className="text-stone-400 mr-1.5">Signal Clarity (SNR):</span>

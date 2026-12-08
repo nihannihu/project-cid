@@ -95,6 +95,7 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
+  '.wasm': 'application/wasm',
   '.ico': 'image/x-icon',
 };
 
@@ -409,7 +410,7 @@ function serveStaticSpa(reqPath, res) {
   if (candidate.startsWith(DIST_DIR) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
     const ext = path.extname(candidate).toLowerCase();
     const headers = { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' };
-    if (relPath.startsWith('evidence/') || relPath.startsWith('assets/')) {
+    if (relPath.startsWith('evidence/') || relPath.startsWith('assets/') || relPath.startsWith('wasm/')) {
       headers['Cache-Control'] = 'public, max-age=31536000, immutable';
     }
     res.writeHead(200, headers);

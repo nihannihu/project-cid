@@ -188,6 +188,30 @@ jobs:
       - name: Build production Docker container image
         run: docker build -t project-cid:ci .
 
+  rust-wasm-forensics:
+    name: "Gate 7: Rust Forensics Engine & WASM Build"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install wasm32-unknown-unknown Rust target
+        run: rustup target add wasm32-unknown-unknown
+
+      - name: Run Rust unit tests (cargo test)
+        run: cargo test --manifest-path packages/cid-forensics-wasm/Cargo.toml
+
+      - name: Compile Rust WASM forensics kernel (<64 KB)
+        run: node scripts/build-wasm.mjs
+
+      - name: Run Node WASM linear-memory, audio DSP & parity tests
+        run: node tests/wasm-forensics.test.mjs
+
   ci-final-gate:
     name: "CI Final Gate"
     needs:
@@ -197,10 +221,11 @@ jobs:
       - e2e-realtime-server
       - e2e-cloudflare-cluster
       - docker-build-check
+      - rust-wasm-forensics
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Evaluate all 6 quality gates
+      - name: Evaluate all 7 quality gates
         run: |
           RESULTS=(
             "Gate 1 (Security & Hygiene):${{ needs.security-and-hygiene.result }}"
@@ -209,6 +234,7 @@ jobs:
             "Gate 4 (E2E Realtime Server):${{ needs.e2e-realtime-server.result }}"
             "Gate 5 (E2E Cloudflare Cluster):${{ needs.e2e-cloudflare-cluster.result }}"
             "Gate 6 (Docker Build):${{ needs.docker-build-check.result }}"
+            "Gate 7 (Rust Forensics WASM):${{ needs.rust-wasm-forensics.result }}"
           )
           echo "## Project CID — CI Gate Report" >> "$GITHUB_STEP_SUMMARY"
           echo "| Gate | Status |" >> "$GITHUB_STEP_SUMMARY"
@@ -226,4 +252,4 @@ jobs:
             echo "::error::One or more CI gates failed. Deployment to production is blocked."
             exit 1
           fi
-          echo "All 6 CI quality gates passed cleanly."
+          echo "All 7 CI quality gates passed cleanly."
