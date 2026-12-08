@@ -67,6 +67,8 @@ export function EntranceOverlay() {
   const playerId = useOfficeStore((s) => s.playerId);
   const officerName = useOfficeStore((s) => s.officerName);
   const setOfficerName = useOfficeStore((s) => s.setOfficerName);
+  const officerNameConfirmed = useOfficeStore((s) => s.officerNameConfirmed);
+  const confirmOfficerName = useOfficeStore((s) => s.confirmOfficerName);
   const officerRole = useOfficeStore((s) => s.officerRole);
   const setOfficerRole = useOfficeStore((s) => s.setOfficerRole);
   const squadCode = useOfficeStore((s) => s.squadCode);
@@ -100,6 +102,21 @@ export function EntranceOverlay() {
   const [copiedFlag, setCopiedFlag] = useState<'code' | 'link' | null>(null);
   const [chatInput, setChatInput] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(isFullscreenActive);
+  const [nameModalOpen, setNameModalOpen] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+
+  const showNamePrompt = !officerNameConfirmed || nameModalOpen;
+
+  useEffect(() => {
+    if (!showNamePrompt) return;
+    setNameDraft(
+      officerNameConfirmed
+        ? officerName
+        : officerName && officerName !== 'Insp. A. Kulkarni'
+          ? officerName
+          : ''
+    );
+  }, [showNamePrompt, officerNameConfirmed, officerName]);
 
   useEffect(() => {
     const syncFs = () => setIsFullscreen(isFullscreenActive());
@@ -341,6 +358,70 @@ export function EntranceOverlay() {
 
   return (
     <div className="fixed inset-0 h-[100dvh] z-40 flex flex-col bg-[#050609]/80 backdrop-blur-[5px] text-[#ebe2d2] overflow-y-auto no-scrollbar safe-inset">
+      {/* First-Time Officer Duty Sign-In & Rename Modal (No login/password needed) */}
+      {showNamePrompt && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/82 backdrop-blur-md p-4">
+          <div className="w-full max-w-md rounded-xl bg-[#110e0b]/98 border border-amber-500/50 shadow-[0_28px_90px_rgba(0,0,0,0.96)] p-6 space-y-4">
+            <div className="space-y-1">
+              <div className="font-mono-noir text-[10px] uppercase tracking-[0.24em] text-amber-400">
+                Maharashtra CID · Special Crime Branch
+              </div>
+              <h2 className="font-serif-noir text-2xl text-[#f5ecdc]">
+                {officerNameConfirmed ? 'Update Officer Callsign' : 'Officer Duty Sign-In'}
+              </h2>
+              <p className="text-xs text-stone-300 leading-relaxed">
+                Enter your name or callsign. Saved automatically on this device for Squad War Room &amp; Global Leaderboards — no login or password needed.
+              </p>
+            </div>
+
+            {pendingInviteCode && (
+              <div className="px-3 py-2 rounded-lg bg-emerald-950/60 border border-emerald-500/45 font-mono-noir text-[11px] text-emerald-200">
+                Invited to Live Squad <span className="font-bold">{pendingInviteCode}</span> — enter your name to join
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (nameDraft.trim().length < 2) return;
+                monsoonAudio.playPinClick();
+                confirmOfficerName(nameDraft.trim());
+                setNameModalOpen(false);
+              }}
+              className="space-y-4"
+            >
+              <input
+                type="text"
+                autoFocus
+                maxLength={28}
+                value={nameDraft}
+                onChange={(e) => setNameDraft(e.target.value)}
+                placeholder="Enter your name (e.g. Nihan, Arjun, Maya)..."
+                className="w-full px-3.5 py-2.5 rounded-lg bg-black/65 border border-amber-500/50 focus:border-amber-400 text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none"
+              />
+
+              <div className="flex items-center justify-end gap-2.5">
+                {officerNameConfirmed && nameModalOpen && (
+                  <button
+                    type="button"
+                    onClick={() => setNameModalOpen(false)}
+                    className="px-4 py-2 rounded-lg bg-black/50 hover:bg-stone-900 border border-stone-700 font-mono-noir text-xs uppercase tracking-wider text-stone-300 cursor-pointer transition"
+                  >
+                    Cancel
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={nameDraft.trim().length < 2}
+                  className="px-5 py-2.5 rounded-lg bg-amber-600/35 hover:bg-amber-600/50 disabled:opacity-45 border border-amber-400 font-mono-noir text-xs uppercase tracking-[0.16em] font-bold text-amber-50 cursor-pointer transition"
+                >
+                  Save Badge &amp; Enter
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
       {/* Top Prestige Studio Header */}
       <header className="shrink-0 max-w-6xl w-full mx-auto px-3 sm:px-8 pt-3 sm:pt-6 pb-3 sm:pb-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 border-b border-amber-500/20">
         <div>
@@ -385,6 +466,9 @@ export function EntranceOverlay() {
                 onClick={() => {
                   setLockedNotice(null);
                   setTab(item.id);
+                  if (item.id === 'leaderboards') {
+                    void handleRefreshLeaderboard();
+                  }
                 }}
                 className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md border transition cursor-pointer ${
                   active
@@ -409,14 +493,17 @@ export function EntranceOverlay() {
             <span className="hidden sm:inline">{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
           </button>
 
-          {/* Clickable Officer Identity Pill */}
+          {/* Clickable Officer Identity Pill (Desktop + Mobile) */}
           <button
-            onClick={() => setTab('career')}
+            onClick={() => setNameModalOpen(true)}
             title="Edit Officer Callsign & Service Record"
-            className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-md bg-black/45 hover:bg-stone-900 border border-stone-800 hover:border-amber-500/45 font-mono-noir text-[10px] uppercase tracking-widest text-stone-200 cursor-pointer transition"
+            className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-md bg-black/45 hover:bg-stone-900 border border-stone-800 hover:border-amber-500/45 font-mono-noir text-[10px] uppercase tracking-wider sm:tracking-widest text-stone-200 cursor-pointer transition"
           >
-            <Shield className="w-3.5 h-3.5 text-amber-400" />
-            <span>{rank} · {officerName || 'Set Name'}</span>
+            <Shield className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span className="truncate max-w-[140px] sm:max-w-none">
+              <span className="hidden lg:inline">{rank} · </span>
+              {officerName || 'Set Name'}
+            </span>
           </button>
         </div>
       </header>

@@ -305,7 +305,10 @@ function setCorsHeaders(res) {
 
 function sendJson(res, status, data) {
   setCorsHeaders(res);
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+  });
   res.end(JSON.stringify(data));
 }
 

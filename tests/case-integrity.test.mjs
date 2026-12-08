@@ -117,7 +117,12 @@ const officeStoreSrc = fs.readFileSync(path.join(srcDir, 'store', 'officeStore.t
 const diegeticHudSrc = fs.readFileSync(path.join(srcDir, 'ui', 'DiegeticHUD.tsx'), 'utf8');
 assert.ok(officeStoreSrc.includes('incomingChatPopups'), 'officeStore.ts must define incomingChatPopups state');
 assert.ok(diegeticHudSrc.includes('incomingChatPopups'), 'DiegeticHUD.tsx must render incomingChatPopups');
-console.log('[INTEGRITY] Confirmed incoming squad chat popup state and HUD renderer');
+assert.ok(officeStoreSrc.includes('officerNameConfirmed'), 'officeStore.ts must track officerNameConfirmed state');
+const lbWorkerSrc = fs.readFileSync(path.join(ROOT, 'apps', 'cloudflare', 'leaderboard', 'src', 'index.ts'), 'utf8');
+const wrClientSrc = fs.readFileSync(path.join(srcDir, 'network', 'warRoomClient.ts'), 'utf8');
+assert.ok(lbWorkerSrc.includes('no-store'), 'leaderboard worker must return Cache-Control: no-store');
+assert.ok(wrClientSrc.includes("cache: 'no-store'"), 'warRoomClient.ts must bypass browser cache with cache: no-store');
+console.log('[INTEGRITY] Confirmed incoming squad chat popup, officer sign-in state, and no-store cache-busting guards');
 
 // 3. Verify compiled client dist bundle & ensure no hardcoded dev hosts leaked
 const distDir = path.join(ROOT, 'apps', 'client', 'dist');

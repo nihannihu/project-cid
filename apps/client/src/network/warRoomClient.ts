@@ -170,9 +170,11 @@ export async function checkServerHealth(): Promise<{
   totalRuns: number;
 }> {
   const { sameOrigin, leaderboardHttp } = getBackendOrigins();
-  const healthUrl = sameOrigin ? '/api/health' : `${leaderboardHttp}/api/leaderboard/health`;
+  const healthUrl = sameOrigin
+    ? `/api/health?t=${Date.now()}`
+    : `${leaderboardHttp}/api/leaderboard/health?t=${Date.now()}`;
   try {
-    const res = await fetch(healthUrl, { method: 'GET' });
+    const res = await fetch(healthUrl, { method: 'GET', cache: 'no-store' });
     if (!res.ok) return { online: false, activeSquads: 0, totalRuns: 0 };
     const data = await res.json();
     return {
@@ -191,7 +193,10 @@ export async function fetchGlobalLeaderboard(): Promise<{
 }> {
   const { leaderboardHttp } = getBackendOrigins();
   try {
-    const res = await fetch(`${leaderboardHttp}/api/leaderboard`, { method: 'GET' });
+    const res = await fetch(`${leaderboardHttp}/api/leaderboard?t=${Date.now()}`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
     if (!res.ok) return { online: false, runs: [] };
     const data = await res.json();
     return {

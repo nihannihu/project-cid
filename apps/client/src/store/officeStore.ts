@@ -184,6 +184,7 @@ interface OfficeState {
   // Phase A & B: Dual Difficulty, Bureau HQ Lobby, Career & Narrative Timing
   difficultyMode: DifficultyMode;
   officerName: string;
+  officerNameConfirmed: boolean;
   squadCode: string;
   hintsUsed: number;
   rejectionCount: number;
@@ -262,6 +263,7 @@ interface OfficeState {
   returnToLobby: () => void;
   setDifficultyMode: (mode: DifficultyMode) => void;
   setOfficerName: (name: string) => void;
+  confirmOfficerName: (name: string) => void;
   setSquadCode: (code: string) => void;
   incrementHintsUsed: () => void;
   recordRejection: () => void;
@@ -499,6 +501,7 @@ export const useOfficeStore = create<OfficeState>()(
   finalGrade: null,
   difficultyMode: 'hardcore',
   officerName: 'Insp. A. Kulkarni',
+  officerNameConfirmed: false,
   squadCode: generateFreshSquadCode(),
   hintsUsed: 0,
   rejectionCount: 0,
@@ -917,7 +920,17 @@ export const useOfficeStore = create<OfficeState>()(
     warRoomClient.sendDifficulty(mode);
     set({ difficultyMode: mode });
   },
-  setOfficerName: (name) => set({ officerName: name }),
+  setOfficerName: (name) =>
+    set((s) => ({
+      officerName: name,
+      officerNameConfirmed:
+        s.officerNameConfirmed || (Boolean(name.trim()) && name.trim() !== 'Insp. A. Kulkarni'),
+    })),
+  confirmOfficerName: (name) =>
+    set({
+      officerName: name.trim().slice(0, 28) || 'Insp. A. Kulkarni',
+      officerNameConfirmed: true,
+    }),
   setSquadCode: (code) => set({ squadCode: code.toUpperCase().slice(0, 10) }),
   incrementHintsUsed: () =>
     set((s) => ({
@@ -1176,10 +1189,15 @@ export const useOfficeStore = create<OfficeState>()(
   merge: (persistedState, currentState) => {
     const incoming = (persistedState as Partial<OfficeState> | undefined) || {};
     const savedCode = typeof incoming.squadCode === 'string' ? incoming.squadCode.trim().toUpperCase() : '';
+    const savedName = typeof incoming.officerName === 'string' ? incoming.officerName.trim() : '';
     return {
       ...currentState,
       ...incoming,
       squadCode: !savedCode || savedCode === 'SCB-4819' ? generateFreshSquadCode() : savedCode,
+      officerNameConfirmed:
+        typeof incoming.officerNameConfirmed === 'boolean'
+          ? incoming.officerNameConfirmed
+          : Boolean(savedName && savedName !== 'Insp. A. Kulkarni'),
     };
   },
   partialize: (state) => ({
@@ -1202,6 +1220,7 @@ export const useOfficeStore = create<OfficeState>()(
     finalGrade: state.finalGrade,
     difficultyMode: state.difficultyMode,
     officerName: state.officerName,
+    officerNameConfirmed: state.officerNameConfirmed,
     squadCode: state.squadCode,
     hintsUsed: state.hintsUsed,
     rejectionCount: state.rejectionCount,

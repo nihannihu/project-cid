@@ -26,7 +26,10 @@ interface LeaderboardRun {
   completedAt: string;
 }
 
-const CACHE_KEY_URL = 'https://cid-internal-cache.local/api/leaderboard?v=2';
+const NO_STORE_HEADERS: Record<string, string> = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+  Pragma: 'no-cache',
+};
 let schemaEnsured = false;
 
 async function ensureSchema(db: D1Database): Promise<void> {
@@ -126,19 +129,18 @@ async function queryRuns(db: D1Database): Promise<LeaderboardRun[]> {
 }
 
 export default {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
-    const res = await handleLeaderboardRequest(request, env, ctx);
+    const res = await handleLeaderboardRequest(request, env);
     return withCors(res);
   },
 };
 
 async function handleLeaderboardRequest(
   request: Request,
-  env: Env,
-  ctx: ExecutionContext
+  env: Env
 ): Promise<Response> {
     const url = new URL(request.url);
     await ensureSchema(env.LEADERBOARD_DB);
@@ -147,28 +149,18 @@ async function handleLeaderboardRequest(
       const row = await env.LEADERBOARD_DB.prepare(
         'SELECT COUNT(*) as totalRuns FROM leaderboard_runs'
       ).first<{ totalRuns: number }>();
-      return Response.json({ ok: true, totalRuns: row?.totalRuns ?? 0 });
+      return Response.json(
+        { ok: true, totalRuns: row?.totalRuns ?? 0 },
+        { headers: NO_STORE_HEADERS }
+      );
     }
 
     if (request.method === 'GET' && url.pathname === '/api/leaderboard') {
-      const cache = caches.default;
-      const cacheReq = new Request(CACHE_KEY_URL);
-      const cached = await cache.match(cacheReq);
-      if (cached) {
-        return cached;
-      }
-
       const runs = await queryRuns(env.LEADERBOARD_DB);
-      const response = Response.json(
+      return Response.json(
         { ok: true, runs },
-        {
-          headers: {
-            'Cache-Control': 'public, max-age=15',
-          },
-        }
+        { headers: NO_STORE_HEADERS }
       );
-      ctx.waitUntil(cache.put(cacheReq, response.clone()));
-      return response;
     }
 
     if (request.method === 'POST' && url.pathname === '/api/leaderboard/submit') {
@@ -221,9 +213,6 @@ async function handleLeaderboardRequest(
           createdAt
         )
         .run();
-
-      // Invalidate edge cache so next read sees the newly persisted submission immediately
-      ctx.waitUntil(caches.default.delete(new Request(CACHE_KEY_URL)));
 
       const runs = await queryRuns(env.LEADERBOARD_DB);
       const savedRun = runs.find((r) => r.id === id) || {
