@@ -1,0 +1,10 @@
+{
+  "name": "PROJECT CID — Special Crime Branch",
+  "short_name": "PROJECT CID",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#060608",
+  "theme_color": "#060608",
+  "icons": []
+}

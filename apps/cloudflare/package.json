@@ -1,0 +1,21 @@
+{
+  "name": "@project-cid/cloudflare-cluster",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "types:warroom": "wrangler types --config warroom/wrangler.jsonc --env-interface Env warroom/worker-configuration.d.ts",
+    "types:leaderboard": "wrangler types --config leaderboard/wrangler.jsonc --env-interface Env leaderboard/worker-configuration.d.ts",
+    "types:gateway": "wrangler types --config gateway/wrangler.jsonc --env-interface Env gateway/worker-configuration.d.ts",
+    "types:all": "npm run types:warroom && npm run types:leaderboard && npm run types:gateway",
+    "d1:migrate:local": "wrangler d1 migrations apply project-cid-leaderboard --local --persist-to .wrangler/state --config leaderboard/wrangler.jsonc",
+    "d1:migrate:remote": "wrangler d1 migrations apply project-cid-leaderboard --remote --config leaderboard/wrangler.jsonc",
+    "dev:all": "wrangler dev -c gateway/wrangler.jsonc -c warroom/wrangler.jsonc -c leaderboard/wrangler.jsonc --persist-to .wrangler/state --port 8787",
+    "deploy:warroom": "wrangler deploy --config warroom/wrangler.jsonc",
+    "deploy:leaderboard": "wrangler deploy --config leaderboard/wrangler.jsonc",
+    "deploy:gateway": "wrangler deploy --config gateway/wrangler.jsonc"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "wrangler": "^4.18.0"
+  }
+}

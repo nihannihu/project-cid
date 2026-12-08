@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build & type artifacts
+apps/*/dist/
+apps/*/tsconfig.tsbuildinfo
+packages/*/dist/
+
+# Local Wrangler / Miniflare state & secrets
+.wrangler/
+**/.wrangler/
+.dev.vars
+**/.dev.vars
+
+# Runtime database & temporary uploads
+apps/realtime-server/data/
+
+# Rust / Tauri build artifacts
+apps/server/target/
+apps/client/src-tauri/target/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs & OS clutter
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

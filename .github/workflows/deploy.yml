@@ -1,0 +1,106 @@
+name: CD Cloudflare Edge Deploy
+
+on:
+  workflow_run:
+    workflows: ["CI Quality Gate"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: prod-cloudflare-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    name: "CD Preflight & Credential Check"
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      has_cf_creds: ${{ steps.check.outputs.has_cf_creds }}
+    steps:
+      - name: Check Cloudflare deployment secrets
+        id: check
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
+            echo "has_cf_creds=true" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare credentials found — proceeding to production edge rollout."
+          else
+            echo "has_cf_creds=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "## CD Status: Waiting for Cloudflare Repository Secrets"
+              echo "CI passed! To enable automatic GitHub Actions rollout to Cloudflare Workers, add these two secrets under **Settings -> Secrets and variables -> Actions**:"
+              echo "- \`CLOUDFLARE_API_TOKEN\` (Edit Workers + D1 permission)"
+              echo "- \`CLOUDFLARE_ACCOUNT_ID\` (\`a63f189ddaad8de2dba0975511ffdab9\`)"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "Cloudflare secrets not yet configured; skipping edge push cleanly."
+          fi
+
+  deploy-cloudflare:
+    name: "Deploy 3-Worker Edge Cluster to Cloudflare"
+    needs: [preflight]
+    if: needs.preflight.outputs.has_cf_creds == 'true'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Checkout verified commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: |
+          npm --prefix apps/client ci
+          npm --prefix apps/cloudflare ci
+
+      - name: Build production client & run pre-deploy verification
+        run: |
+          npm run build:client
+          npm --prefix apps/cloudflare run types:all
+          npx --prefix apps/cloudflare tsc --noEmit -p apps/cloudflare/warroom/tsconfig.json
+          npx --prefix apps/cloudflare tsc --noEmit -p apps/cloudflare/leaderboard/tsconfig.json
+          npx --prefix apps/cloudflare tsc --noEmit -p apps/cloudflare/gateway/tsconfig.json
+          node tests/case-integrity.test.mjs
+
+      - name: Apply D1 database migrations
+        run: npm --prefix apps/cloudflare run d1:migrate:remote
+
+      - name: Deploy backend Workers & Edge Gateway in Service Binding order
+        run: |
+          npm --prefix apps/cloudflare run deploy:warroom
+          npm --prefix apps/cloudflare run deploy:leaderboard
+          npm --prefix apps/cloudflare run deploy:gateway
+
+      - name: Post-deploy live smoke test on Cloudflare Edge
+        run: |
+          node -e "
+            (async () => {
+              const base = 'https://cid-gateway.nihanmohammed95.workers.dev';
+              const h = await fetch(base + '/api/health');
+              if (!h.ok) throw new Error('Health check failed: ' + h.status);
+              const hJson = await h.json();
+              if (!hJson.ok || hJson.architecture !== 'cloudflare-3-worker') {
+                throw new Error('Unexpected health payload: ' + JSON.stringify(hJson));
+              }
+              const lb = await fetch(base + '/api/leaderboard');
+              if (!lb.ok) throw new Error('Leaderboard check failed: ' + lb.status);
+              const lbJson = await lb.json();
+              if (!lbJson.ok || !Array.isArray(lbJson.runs)) {
+                throw new Error('Unexpected leaderboard payload');
+              }
+              console.log('LIVE CLOUDFLARE SMOKE OK:', { totalRuns: hJson.totalRuns, runs: lbJson.runs.length });
+            })().catch((e) => { console.error(e); process.exit(1); });
+          "

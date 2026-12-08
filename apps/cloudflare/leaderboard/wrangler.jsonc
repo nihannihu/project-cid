@@ -1,0 +1,20 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "cid-leaderboard-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-08",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "LEADERBOARD_DB",
+      "database_name": "project-cid-leaderboard",
+      "database_id": "38144ddf-64bf-4256-b4ea-ad8fb82f2f3e",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

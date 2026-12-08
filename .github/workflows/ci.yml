@@ -1,0 +1,229 @@
+name: CI Quality Gate
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  security-and-hygiene:
+    name: "Gate 1: Security, Syntax & Hygiene"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Scan for secret leaks & forbidden env files
+        run: node tests/security-hygiene.test.mjs
+
+      - name: Verify Node realtime server syntax
+        run: node --check apps/realtime-server/src/server.mjs
+
+      - name: Validate JSON package manifests
+        run: |
+          node -e "
+            const fs = require('fs');
+            for (const p of [
+              'package.json',
+              'apps/client/package.json',
+              'apps/realtime-server/package.json',
+              'apps/cloudflare/package.json',
+              'packages/case-schema/package.json'
+            ]) {
+              JSON.parse(fs.readFileSync(p, 'utf8'));
+              console.log('Valid JSON:', p);
+            }
+          "
+
+  client-build-and-integrity:
+    name: "Gate 2: Client TypeScript, Build & Asset Integrity"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/client/package-lock.json
+
+      - name: Install client dependencies
+        run: npm --prefix apps/client ci
+
+      - name: Strict TypeScript check & Vite production build
+        run: npm --prefix apps/client run build
+
+      - name: Verify evidence JPEGs, built assets & Wrangler topology
+        run: node tests/case-integrity.test.mjs
+
+      - name: Upload built client artifact for downstream E2E gates
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-dist
+          path: apps/client/dist
+          retention-days: 1
+
+  cloudflare-workers-validate:
+    name: "Gate 3: Cloudflare Workers Types, Strict TS & Dry-Run"
+    needs: [client-build-and-integrity]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built client bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: client-dist
+          path: apps/client/dist
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/cloudflare/package-lock.json
+
+      - name: Install Cloudflare Worker cluster dependencies
+        run: npm --prefix apps/cloudflare ci
+
+      - name: Generate Wrangler Env types across all 3 Workers
+        working-directory: apps/cloudflare
+        run: npm run types:all
+
+      - name: Strict TypeScript check across WarRoom, Leaderboard & Gateway Workers
+        working-directory: apps/cloudflare
+        run: |
+          npx tsc --noEmit -p warroom/tsconfig.json
+          npx tsc --noEmit -p leaderboard/tsconfig.json
+          npx tsc --noEmit -p gateway/tsconfig.json
+
+      - name: Wrangler bundle dry-run across all 3 Workers
+        working-directory: apps/cloudflare
+        run: |
+          npx wrangler deploy --dry-run --config warroom/wrangler.jsonc
+          npx wrangler deploy --dry-run --config leaderboard/wrangler.jsonc
+          npx wrangler deploy --dry-run --config gateway/wrangler.jsonc
+
+  e2e-realtime-server:
+    name: "Gate 4: E2E Realtime Server & Charge Sheet"
+    needs: [client-build-and-integrity]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built client bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: client-dist
+          path: apps/client/dist
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/realtime-server/package-lock.json
+
+      - name: Install realtime server dependencies
+        run: npm --prefix apps/realtime-server ci
+
+      - name: Run full Node 22 E2E (SPA + Leaderboard + Legal Truth Graph + 2-Player WebSocket)
+        run: node tests/realtime-server.e2e.test.mjs
+
+  e2e-cloudflare-cluster:
+    name: "Gate 5: E2E Cloudflare 3-Worker Cluster (DO + D1)"
+    needs: [client-build-and-integrity, cloudflare-workers-validate]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built client bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: client-dist
+          path: apps/client/dist
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/cloudflare/package-lock.json
+
+      - name: Install Cloudflare Worker cluster dependencies
+        run: npm --prefix apps/cloudflare ci
+
+      - name: Run live Miniflare 3-Worker E2E (Service Bindings + Durable Objects + D1 + Edge Cache)
+        run: node tests/cloudflare-cluster.e2e.test.mjs
+
+  docker-build-check:
+    name: "Gate 6: Production Docker Image Build"
+    needs: [security-and-hygiene]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production Docker container image
+        run: docker build -t project-cid:ci .
+
+  ci-final-gate:
+    name: "CI Final Gate"
+    needs:
+      - security-and-hygiene
+      - client-build-and-integrity
+      - cloudflare-workers-validate
+      - e2e-realtime-server
+      - e2e-cloudflare-cluster
+      - docker-build-check
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate all 6 quality gates
+        run: |
+          RESULTS=(
+            "Gate 1 (Security & Hygiene):${{ needs.security-and-hygiene.result }}"
+            "Gate 2 (Client Build & Integrity):${{ needs.client-build-and-integrity.result }}"
+            "Gate 3 (Cloudflare Workers Validation):${{ needs.cloudflare-workers-validate.result }}"
+            "Gate 4 (E2E Realtime Server):${{ needs.e2e-realtime-server.result }}"
+            "Gate 5 (E2E Cloudflare Cluster):${{ needs.e2e-cloudflare-cluster.result }}"
+            "Gate 6 (Docker Build):${{ needs.docker-build-check.result }}"
+          )
+          echo "## Project CID — CI Gate Report" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Gate | Status |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| :--- | :--- |" >> "$GITHUB_STEP_SUMMARY"
+          FAILED=0
+          for ITEM in "${RESULTS[@]}"; do
+            NAME="${ITEM%%:*}"
+            STATUS="${ITEM##*:}"
+            echo "| $NAME | \`$STATUS\` |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$STATUS" != "success" ]; then
+              FAILED=1
+            fi
+          done
+          if [ "$FAILED" -ne 0 ]; then
+            echo "::error::One or more CI gates failed. Deployment to production is blocked."
+            exit 1
+          fi
+          echo "All 6 CI quality gates passed cleanly."
