@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, FileText, NotebookText, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, FileText, NotebookText, X } from 'lucide-react';
 import { useOfficeStore, type ExhibitId } from '../../store/officeStore';
 import { EXHIBIT_MAP, PHYSICAL_EXHIBITS } from './exhibitsData';
 import { FlipTiltPaperCard } from './FlipTiltPaperCard';
@@ -53,72 +53,73 @@ export function TactileDossierWorkbench() {
 
   return (
     <div className="fixed inset-0 h-[100dvh] z-40 flex flex-col bg-[#070605]/90 backdrop-blur-md text-[#ebe2d2] safe-inset">
-      {/* TOP BAR: Exhibit Folder Tabs + Clue Counter + Close */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 py-1.5 sm:py-2.5 bg-[#0e0c0a]/95 border-b border-amber-600/30 shadow-lg">
-        <div className="flex items-center gap-2 min-w-0">
-          <FileText className="w-4 h-4 text-amber-400 shrink-0" />
+      {/* TOP BAR: Dedicated Step Back + Header Row, then Exhibit Tabs Strip */}
+      <div className="shrink-0 flex items-center justify-between gap-2 px-3 sm:px-5 py-2 bg-[#0e0c0a]/95 border-b border-[#c8a15a]/25">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            onClick={handleClose}
+            aria-label="Step back to desk"
+            className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 bg-[#1a1510] hover:bg-[#271f16] border border-[#c8a15a]/65 text-[#f2eadc] font-mono-noir text-[10.5px] sm:text-[11px] font-semibold tracking-[0.14em] uppercase transition cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <ArrowLeft className="w-4 h-4 text-[#c8a15a] shrink-0" />
+            <span>Step Back</span>
+          </button>
+          <span className="hidden sm:block h-6 w-px bg-[#c8a15a]/25 shrink-0" />
+          <FileText className="hidden sm:block w-4 h-4 text-[#c8a15a] shrink-0" />
           <div className="min-w-0">
-            <div className="font-mono-noir text-[9px] sm:text-[10px] tracking-[0.18em] uppercase text-amber-400/90">
+            <div className="font-mono-noir text-[9px] sm:text-[10px] tracking-[0.18em] uppercase text-[#c8a15a] truncate">
               Case File 0418/2026 · Dossier
             </div>
-            <div className="font-serif-noir text-sm sm:text-lg text-[#f5ecdc] leading-tight truncate max-w-[180px] sm:max-w-[340px]">
+            <div className="font-serif-noir text-sm sm:text-lg text-[#f2eadc] leading-tight truncate">
               {activeMeta.id} — {activeMeta.title}
             </div>
           </div>
         </div>
 
-        {/* Exhibit Tabs */}
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full py-0.5">
-          {PHYSICAL_EXHIBITS.map((ex) => {
-            const active = ex.id === activeExhibitId;
-            const found = Boolean(discoveredClues[ex.clue.id]);
-            return (
-              <button
-                key={ex.id}
-                onClick={() => handleSelectExhibit(ex.id)}
-                className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1 sm:py-1.5 border font-mono-noir text-[10px] tracking-wider uppercase transition cursor-pointer ${
-                  active
-                    ? 'bg-amber-500/20 border-amber-400 text-amber-100'
-                    : 'bg-[#14110e] border-stone-800 hover:border-stone-600 text-stone-400 hover:text-amber-100'
-                }`}
-              >
-                <span className="font-bold">{ex.id}</span>
-                <span className="hidden xl:inline text-stone-300">{ex.shortLabel}</span>
-                {found && <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Counter & Return */}
+        {/* Counter */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => setNotesDrawerOpen((v) => !v)}
-            className={`lg:hidden flex items-center gap-1.5 px-2.5 py-1.5 border font-mono-noir text-[10px] tracking-wider uppercase cursor-pointer ${
+            className={`lg:hidden flex items-center gap-1.5 px-2.5 py-1.5 border font-mono-noir text-[10px] tracking-wider uppercase cursor-pointer whitespace-nowrap ${
               notesDrawerOpen
-                ? 'bg-amber-500/20 border-amber-400 text-amber-100'
-                : 'bg-[#16120e] border-amber-600/30 text-amber-200'
+                ? 'bg-[#c8a15a]/20 border-[#c8a15a] text-[#f2eadc]'
+                : 'bg-[#16120e] border-[#c8a15a]/35 text-[#f2eadc]'
             }`}
           >
-            <NotebookText className="w-3.5 h-3.5 text-amber-400" />
+            <NotebookText className="w-3.5 h-3.5 text-[#c8a15a]" />
             <span>Notes ({discoveredList.length})</span>
           </button>
 
-          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 bg-[#16120e] border border-amber-600/30 font-mono-noir text-[10px] tracking-wider uppercase text-amber-200">
-            <NotebookText className="w-3.5 h-3.5 text-amber-400" />
+          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 bg-[#16120e] border border-[#c8a15a]/35 font-mono-noir text-[10px] tracking-wider uppercase text-[#f2eadc] whitespace-nowrap">
+            <NotebookText className="w-3.5 h-3.5 text-[#c8a15a]" />
             <span>
               Dossier: {physicalFoundCount} / {totalPhysical}
             </span>
           </div>
-
-          <button
-            onClick={handleClose}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-[#1b1510] hover:bg-[#2a2017] border border-amber-500/45 text-amber-100 font-mono-noir text-[10px] tracking-[0.14em] uppercase transition cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Desk View</span>
-          </button>
         </div>
+      </div>
+
+      {/* Exhibit Tabs Strip */}
+      <div className="shrink-0 flex items-center gap-1 overflow-x-auto no-scrollbar px-3 sm:px-5 py-1.5 bg-[#0b0907]/95 border-b border-[#c8a15a]/25">
+        {PHYSICAL_EXHIBITS.map((ex) => {
+          const active = ex.id === activeExhibitId;
+          const found = Boolean(discoveredClues[ex.clue.id]);
+          return (
+            <button
+              key={ex.id}
+              onClick={() => handleSelectExhibit(ex.id)}
+              className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1 sm:py-1.5 border font-mono-noir text-[10px] tracking-wider uppercase transition cursor-pointer whitespace-nowrap ${
+                active
+                  ? 'bg-[#c8a15a]/20 border-[#c8a15a] text-[#f2eadc]'
+                  : 'bg-[#14110e] border-stone-800 hover:border-stone-600 text-stone-400 hover:text-[#f2eadc]'
+              }`}
+            >
+              <span className="font-bold">{ex.id}</span>
+              <span className="hidden xl:inline text-stone-300">{ex.shortLabel}</span>
+              {found && <CheckCircle2 className="w-3 h-3 text-[#c8a15a] shrink-0" />}
+            </button>
+          );
+        })}
       </div>
 
       {/* BODY: Main Tactile Stage + Collapsible Field Notes Log */}

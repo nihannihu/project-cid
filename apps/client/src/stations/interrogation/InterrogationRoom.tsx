@@ -229,10 +229,12 @@ export function InterrogationRoom() {
                 monsoonAudio.playPaperPickup();
                 setInterrogationOpen(false);
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-black/65 hover:bg-stone-900 border border-amber-500/45 text-stone-200 hover:text-amber-200 font-mono-noir text-[10px] tracking-[0.14em] uppercase transition cursor-pointer shrink-0"
+              aria-label="Step back to desk"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md bg-[#1a1510]/90 hover:bg-[#271f16] border border-[#c8a15a]/60 text-[#f2eadc] font-mono-noir text-[10px] font-semibold tracking-[0.14em] uppercase transition cursor-pointer shrink-0 whitespace-nowrap"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-amber-400" />
-              <span className="hidden sm:inline">Desk</span>
+              <ArrowLeft className="w-3.5 h-3.5 text-[#c8a15a]" />
+              <span className="sm:hidden">Back</span>
+              <span className="hidden sm:inline">Step Back</span>
             </button>
             <div className="min-w-0">
               <div className="font-mono-noir text-[9px] sm:text-[10px] tracking-[0.2em] uppercase text-amber-400 truncate">

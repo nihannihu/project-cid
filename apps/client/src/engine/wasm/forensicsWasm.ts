@@ -45,11 +45,16 @@ export interface DarkroomWasmProcessor {
 
 let wasmInstancePromise: Promise<ForensicsWasmExports | null> | null = null;
 
+import { resolveAssetUrl } from '../../utils/evidenceAssets';
+
 async function instantiateWasm(): Promise<ForensicsWasmExports | null> {
   if (typeof WebAssembly === 'undefined' || typeof fetch === 'undefined') return null;
 
   try {
-    const url = '/wasm/cid_forensics_wasm.wasm';
+    const url =
+      typeof window === 'undefined' && typeof self !== 'undefined' && self.location?.href
+        ? new URL('../wasm/cid_forensics_wasm.wasm', self.location.href).href
+        : resolveAssetUrl('/wasm/cid_forensics_wasm.wasm');
     const response = await fetch(url);
     if (!response.ok) return null;
 

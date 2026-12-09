@@ -43,8 +43,20 @@ const LOBBY_PRIORITY_KEYS: EvidenceKey[] = [
 const imagePromiseCache = new Map<string, Promise<HTMLImageElement>>();
 let preloaderStarted = false;
 
+/**
+ * Resolves a root-relative public asset path against Vite's BASE_URL so builds work at both '/' and './'.
+ */
+export function resolveAssetUrl(path: string): string {
+  if (/^(https?:|data:|blob:|\.?\.\/)/i.test(path)) return path;
+  const clean = path.replace(/^\/+/, '');
+  const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+  if (base === './' || base === '.') return `./${clean}`;
+  return `${base.endsWith('/') ? base : `${base}/`}${clean}`;
+}
+
 export function evidenceUrl(key: EvidenceKey, variant: 'full' | 'thumb' = 'full'): string {
-  return variant === 'thumb' ? `/evidence/thumb/${key}.webp` : `/evidence/${key}.webp`;
+  const path = variant === 'thumb' ? `/evidence/thumb/${key}.webp` : `/evidence/${key}.webp`;
+  return resolveAssetUrl(path);
 }
 
 export function extractEvidenceKey(src: string): EvidenceKey | null {
@@ -63,7 +75,8 @@ export function getLqipForUrl(src: string): string | undefined {
  * Loads and decodes an evidence image into browser RAM once, deduplicating parallel callers.
  */
 export function loadEvidenceImage(src: string): Promise<HTMLImageElement> {
-  const cached = imagePromiseCache.get(src);
+  const resolvedSrc = resolveAssetUrl(src);
+  const cached = imagePromiseCache.get(resolvedSrc);
   if (cached) return cached;
 
   const promise = new Promise<HTMLImageElement>((resolve, reject) => {
@@ -85,18 +98,18 @@ export function loadEvidenceImage(src: string): Promise<HTMLImageElement> {
       void finish();
     };
     img.onerror = () => {
-      imagePromiseCache.delete(src);
-      reject(new Error(`Failed to load evidence image: ${src}`));
+      imagePromiseCache.delete(resolvedSrc);
+      reject(new Error(`Failed to load evidence image: ${resolvedSrc}`));
     };
-    img.src = src;
+    img.src = resolvedSrc;
   });
 
-  imagePromiseCache.set(src, promise);
+  imagePromiseCache.set(resolvedSrc, promise);
   return promise;
 }
 
 export function isEvidenceCached(src: string): boolean {
-  return imagePromiseCache.has(src);
+  return imagePromiseCache.has(resolveAssetUrl(src));
 }
 
 function scheduleIdle(task: () => void, fallbackDelayMs = 250): void {

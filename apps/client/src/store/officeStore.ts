@@ -402,11 +402,7 @@ const INITIAL_BOARD_STRINGS: BoardString[] = [
 ];
 
 function detectInitialQualityTier(): QualityTier {
-  if (typeof window === 'undefined') return 'balanced';
-  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
-  if (isMobile) return 'efficiency';
-  const cores = navigator.hardwareConcurrency || 4;
-  return cores >= 8 ? 'ultra' : 'balanced';
+  return 'ultra';
 }
 
 function generateStablePlayerId(): string {

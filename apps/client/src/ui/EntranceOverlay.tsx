@@ -349,10 +349,13 @@ export function EntranceOverlay() {
       if (!activeCode) return;
     }
     const clean = normalizeSquadCodeInput(activeCode || squadCode);
+    const shareOrigin = window.location.hostname.includes('itch.zone')
+      ? 'https://cid.nihu.in'
+      : window.location.origin;
     const value =
       mode === 'code'
         ? clean
-        : `${window.location.origin}/?squad=${encodeURIComponent(clean)}`;
+        : `${shareOrigin}/?squad=${encodeURIComponent(clean)}`;
     try {
       await navigator.clipboard.writeText(value);
       setCopiedFlag(mode);

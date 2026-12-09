@@ -16,6 +16,7 @@ import {
 import { useOfficeStore } from '../../store/officeStore';
 import { monsoonAudio } from '../../engine/audio/monsoonAudio';
 import { EvidenceImage } from '../../ui/EvidenceImage';
+import { resolveAssetUrl } from '../../utils/evidenceAssets';
 import {
   CAB_UPI_ENTRIES,
   CALL_LOGS,
@@ -132,11 +133,12 @@ export function SeizedPhoneOS() {
           monsoonAudio.playPaperPickup();
           setPhoneOpen(false);
         }}
-        className="fixed top-2.5 left-2.5 sm:top-5 sm:left-6 z-50 flex items-center gap-1.5 px-3 py-1.5 sm:py-2 rounded-full bg-black/75 hover:bg-stone-900 border border-stone-700/60 text-stone-200 hover:text-amber-200 font-mono-noir text-[10px] sm:text-[11px] tracking-[0.14em] uppercase transition cursor-pointer"
+        aria-label="Step back to desk"
+        className="fixed top-2.5 left-2.5 sm:top-5 sm:left-6 z-50 flex items-center gap-1.5 px-3 py-1.5 sm:py-2 rounded-full bg-[#1a1510]/90 hover:bg-[#271f16] border border-[#c8a15a]/60 text-[#f2eadc] font-mono-noir text-[10px] sm:text-[11px] font-semibold tracking-[0.14em] uppercase transition cursor-pointer whitespace-nowrap"
       >
-        <ArrowLeft className="w-3.5 h-3.5 text-amber-400" />
-        <span className="hidden sm:inline">Put Down Phone</span>
+        <ArrowLeft className="w-3.5 h-3.5 text-[#c8a15a]" />
         <span className="sm:hidden">Back</span>
+        <span className="hidden sm:inline">Step Back</span>
       </button>
 
       <div className="fixed top-3 right-3 sm:top-5 sm:right-6 z-50 hidden md:flex items-center gap-2.5 font-mono-noir text-[10px] tracking-[0.16em] uppercase text-stone-400">
@@ -160,7 +162,7 @@ export function SeizedPhoneOS() {
           <div className="relative flex-1 flex flex-col justify-between px-4 sm:px-6 py-3 sm:py-5 overflow-y-auto no-scrollbar">
             {/* Moody Blurred Rainy Night Wallpaper */}
             <img
-              src="/evidence/thumb/phone_csmt_board.webp"
+              src={resolveAssetUrl('/evidence/thumb/phone_csmt_board.webp')}
               alt=""
               className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-md scale-110 brightness-[0.26] saturate-[0.7]"
             />
@@ -254,7 +256,7 @@ export function SeizedPhoneOS() {
           /* ======================== AUTHENTIC PERSONAL HOME SCREEN ======================== */
           <div className="relative flex-1 flex flex-col justify-between p-4 sm:p-5 overflow-y-auto no-scrollbar">
             <img
-              src="/evidence/thumb/phone_csmt_board.webp"
+              src={resolveAssetUrl('/evidence/thumb/phone_csmt_board.webp')}
               alt=""
               className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-lg scale-110 brightness-[0.22] saturate-[0.65]"
             />

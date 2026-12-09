@@ -1,5 +1,5 @@
 import { type ImgHTMLAttributes, useEffect, useRef, useState } from 'react';
-import { getLqipForUrl, loadEvidenceImage } from '../utils/evidenceAssets';
+import { getLqipForUrl, loadEvidenceImage, resolveAssetUrl } from '../utils/evidenceAssets';
 
 export interface EvidenceImageProps
   extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> {
@@ -57,7 +57,7 @@ export function EvidenceImage({
       )}
       <img
         ref={imgRef}
-        src={src}
+        src={resolveAssetUrl(src)}
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"

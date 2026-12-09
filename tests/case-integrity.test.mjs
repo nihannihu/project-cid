@@ -127,7 +127,25 @@ assert.ok(
   !/(?:bg|text|border)-(?:emerald|sky|blue|green|violet)-/.test(entranceSrc),
   'EntranceOverlay.tsx must use archival obsidian/bone/brass art direction (no neon emerald/sky/blue/green/violet SaaS pills)',
 );
-console.log('[INTEGRITY] Confirmed incoming squad chat popup, officer sign-in state, no-store, and AAA noir palette guards');
+assert.ok(
+  /function detectInitialQualityTier\(\):\s*QualityTier\s*\{\s*return 'ultra';\s*\}/.test(officeStoreSrc),
+  'officeStore.ts detectInitialQualityTier() must default all devices to ultra graphics',
+);
+const dossierSrc = fs.readFileSync(path.join(srcDir, 'stations', 'desk', 'TactileDossierWorkbench.tsx'), 'utf8');
+const forensicWbSrc = fs.readFileSync(path.join(srcDir, 'stations', 'forensics', 'ForensicLabWorkbench.tsx'), 'utf8');
+const appSrc = fs.readFileSync(path.join(srcDir, 'App.tsx'), 'utf8');
+for (const [label, code] of [
+  ['TactileDossierWorkbench.tsx', dossierSrc],
+  ['ForensicLabWorkbench.tsx', forensicWbSrc],
+]) {
+  assert.ok(code.includes('Step Back'), `${label} must render explicit top Step Back button`);
+  assert.ok(
+    !code.includes('hidden sm:inline">Desk View'),
+    `${label} must not hide station return label behind hidden sm:inline Desk View`,
+  );
+}
+assert.ok(appSrc.includes('OverlayHistoryGuard'), 'App.tsx must mount OverlayHistoryGuard for phone back navigation');
+console.log('[INTEGRITY] Confirmed incoming squad chat popup, officer sign-in state, no-store, ultra default, Step Back navigation, and AAA noir palette guards');
 
 // 3. Verify compiled client dist bundle & ensure no hardcoded dev hosts leaked
 const distDir = path.join(ROOT, 'apps', 'client', 'dist');

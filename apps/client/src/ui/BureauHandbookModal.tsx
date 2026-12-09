@@ -4,8 +4,8 @@ import { type AudioMix, type QualityTier, useOfficeStore } from '../store/office
 const TIERS: { id: QualityTier; title: string; desc: string }[] = [
   {
     id: 'ultra',
-    title: 'Cinema Ultra',
-    desc: 'High-DPI shadows, bloom, 35mm film grain, volumetric dust motes.',
+    title: 'Cinema Ultra (Default)',
+    desc: 'Default on all devices: High-DPI shadows, bloom, 35mm film grain, volumetric dust motes.',
   },
   {
     id: 'balanced',
